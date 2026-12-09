@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find offers on your shopping list at Tesco, Sainsbury's, Asda and ALDI (Python)</title>
+<meta name="description" content="A Python script that checks a shopping list against Tesco, Sainsbury's, Asda and ALDI UK and prints every matching product on offer, with the was-price or the offer text. Real output included.">
+<link rel="canonical" href="https://projectworks007.github.io/grocery-prices-api/uk-supermarket-offers-shopping-list-python.html">
+<style>body{font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:860px;margin:0 auto;padding:24px 18px;color:#1d2330}a{color:#0b5bd3}h1{font-size:1.9em;line-height:1.2;margin:.2em 0 .4em}h2{margin-top:1.8em}pre{background:#f3f5f8;border:1px solid #dde2ea;border-radius:6px;padding:12px;overflow-x:auto;font-size:.88em}code{font-family:ui-monospace,Consolas,monospace}table{border-collapse:collapse;width:100%;margin:.6em 0}th,td{border:1px solid #dde2ea;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f3f5f8}.cta{display:inline-block;background:#0b5bd3;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;margin:6px 0}.lead{font-size:1.1em}nav{font-size:.92em;margin-bottom:12px}footer{margin-top:3em;font-size:.85em;color:#5a6475;border-top:1px solid #dde2ea;padding-top:12px}dt{font-weight:600;margin-top:.8em}dd{margin-left:0}</style>
+</head>
+<body>
+<nav><a href="./">Supermarket Prices API</a> · <a href="./#stores">All stores</a></nav>
+<h1>Find offers on your shopping list at Tesco, Sainsbury's, Asda and ALDI</h1>
+<p class="lead">Is anything on your shopping list on offer right now? This script searches Tesco, Sainsbury's, Asda and ALDI UK with the UK Supermarket Prices API and prints the matching products that are on offer, with the previous price or the offer text, such as a Nectar price.</p>
+<p>It is the core of a price-drop alert: run it every morning and send the lines to Slack, Discord or e-mail.</p>
+<h2>What you need</h2>
+<ul><li>Python 3 and <code>pip install requests</code></li><li>A free key: subscribe to the Basic plan (50 calls a month) on the Pricing tab of the <a href="https://rapidapi.com/highbrowfame/api/uk-supermarket-prices-tesco-sainsburys-asda-morrisons">UK Supermarket Prices API</a> and copy your <code>x-rapidapi-key</code>. One run of this script makes 16 calls.</li></ul>
+<h2>The script</h2>
+<pre><code>import os
+import requests
+
+HOST = &quot;uk-supermarket-prices-tesco-sainsburys-asda-morrisons.p.rapidapi.com&quot;
+STORES = [&quot;tesco&quot;, &quot;sainsburys&quot;, &quot;asda&quot;, &quot;aldi&quot;]
+# (what to search for, a word the product name must contain)
+SHOPPING_LIST = [(&quot;semi skimmed milk&quot;, &quot;milk&quot;), (&quot;white bread&quot;, &quot;bread&quot;), (&quot;baked beans&quot;, &quot;beans&quot;), (&quot;bananas&quot;, &quot;banana&quot;)]
+
+
+def search(store, query):
+    r = requests.get(
+        f&quot;https://{HOST}/grocery-uk/search&quot;,
+        params={&quot;store&quot;: store, &quot;query&quot;: query, &quot;limit&quot;: 5},
+        headers={&quot;x-rapidapi-key&quot;: os.environ[&quot;RAPIDAPI_KEY&quot;], &quot;x-rapidapi-host&quot;: HOST},
+        timeout=90,  # Tesco, Asda and Argos often take 10 to 30 seconds
+    )
+    r.raise_for_status()
+    return r.json()
+
+
+def offer_text(p):
+    if p.get(&quot;promotion&quot;):
+        return p[&quot;promotion&quot;]
+    if p.get(&quot;wasPrice&quot;) and p[&quot;wasPrice&quot;] &gt; p[&quot;price&quot;]:
+        return f&quot;was £{p['wasPrice']:.2f}&quot;
+    return &quot;on offer&quot;
+
+
+def short(name, width=46):
+    return name if len(name) &lt;= width else name[: width - 1] + &quot;…&quot;
+
+
+def main():
+    found = 0
+    for query, word in SHOPPING_LIST:
+        print(query.upper())
+        for store in STORES:
+            answer = search(store, query)
+            offers = [p for p in answer[&quot;results&quot;]
+                      if p.get(&quot;isOnSpecial&quot;) and p.get(&quot;price&quot;) is not None and word in p[&quot;name&quot;].lower()]
+            for p in offers:
+                print(f&quot;  {store:&lt;11} {short(p['name']):&lt;46} £{p['price']:.2f}  {offer_text(p)}&quot;)
+            found += len(offers)
+        print()
+    print(f&quot;{found} offers found for your list&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+<h2>Run it</h2>
+<pre><code>export RAPIDAPI_KEY=your_key_here      # Windows PowerShell: $env:RAPIDAPI_KEY = "your_key_here"
+python uk_offers.py</code></pre>
+<h2>Real output</h2>
+<p>From a run on 9 December 2026. None of the Tesco products found for these four items were on offer that day.</p>
+<pre><code>SEMI SKIMMED MILK
+  sainsburys  Cravendale Filtered Fresh Semi Skimmed Milk 2… £2.65  Buy any 2 for £4.00 with Nectar
+
+WHITE BREAD
+  sainsburys  Warburtons Soft Farmhouse Thick Sliced White … £1.45  Buy 1 for 1.45
+
+BAKED BEANS
+  aldi        Baked Beans in Tomato Sauce                    £0.26  Was £0.27
+  aldi        Baked Beans in a Rich Tomato Sauce             £0.37  Was £0.38
+
+BANANAS
+  asda        ASDA 6 Sweet &amp; Creamy Bananas                  £0.94  18% OFF
+
+5 offers found for your list</code></pre>
+<h2>How it works</h2>
+<ul><li>search() calls /grocery-uk/search for each item and store.</li><li>isOnSpecial says a product is on offer; wasPrice holds the previous price when the store shows one, and promotion the offer text (for example &quot;Buy any 2 for £4.00 with Nectar&quot;).</li><li>The name filter is simple: it drops products whose name does not contain the word you want. Add more words if a search brings back related products.</li><li>Tesco and Asda answers often take 10 to 30 seconds, so the timeout is 90 seconds.</li></ul>
+<h2>Take it further</h2>
+<ul><li>Add Morrisons, Lidl or Argos: store=morrisons, store=lidl (with a postcode) or store=argos.</li><li>Add onlySpecials=true to a search to get only products on offer.</li><li>Post the lines to a Slack or Discord webhook every morning.</li><li>Save price and wasPrice every day to see real price drops over time.</li></ul>
+<p>Store pages: <a href="tesco-price-api.html">Tesco price API</a>, <a href="sainsburys-price-api.html">Sainsbury's price API</a>, <a href="asda-price-api.html">Asda price API</a>, <a href="aldi-uk-price-api.html">ALDI UK price API</a>.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/uk-supermarket-prices-tesco-sainsburys-asda-morrisons">Get your free key</a></p>
+<footer>Independent API, not affiliated with or endorsed by any supermarket or brand named on this site. The Pricing tab of each listing always shows the current plans.</footer>
+</body>
+</html>
