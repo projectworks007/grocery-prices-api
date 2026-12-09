@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compare Coles, Woolworths and ALDI prices in Python (unit prices per kg)</title>
+<meta name="description" content="A short Python script that searches Coles, Woolworths and ALDI for the same items, turns every unit price into a price per kg or litre and shows which store is the best value for each item. Real output included.">
+<link rel="canonical" href="https://projectworks007.github.io/grocery-prices-api/coles-woolworths-aldi-price-comparison-python.html">
+<style>body{font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:860px;margin:0 auto;padding:24px 18px;color:#1d2330}a{color:#0b5bd3}h1{font-size:1.9em;line-height:1.2;margin:.2em 0 .4em}h2{margin-top:1.8em}pre{background:#f3f5f8;border:1px solid #dde2ea;border-radius:6px;padding:12px;overflow-x:auto;font-size:.88em}code{font-family:ui-monospace,Consolas,monospace}table{border-collapse:collapse;width:100%;margin:.6em 0}th,td{border:1px solid #dde2ea;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f3f5f8}.cta{display:inline-block;background:#0b5bd3;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;margin:6px 0}.lead{font-size:1.1em}nav{font-size:.92em;margin-bottom:12px}footer{margin-top:3em;font-size:.85em;color:#5a6475;border-top:1px solid #dde2ea;padding-top:12px}dt{font-weight:600;margin-top:.8em}dd{margin-left:0}</style>
+</head>
+<body>
+<nav><a href="./">Supermarket Prices API</a> · <a href="./#stores">All stores</a></nav>
+<h1>Compare Coles, Woolworths and ALDI prices in Python</h1>
+<p class="lead">Which Australian supermarket is the best value for your shopping? This script searches Coles, Woolworths and ALDI with the Australian Supermarket Prices API, picks the best-value matching product in each store and shows, item by item, which store wins.</p>
+<p>The tricky part is unit prices: one store says $0.37 per 100 g, another $1.70 per 1 L, another $14.00 per 1 kg, and pack sizes differ. The script turns every unit price into a price per kg or litre, so the products really compare. There is no scraper to maintain: one HTTP call per search.</p>
+<h2>What you need</h2>
+<ul><li>Python 3 and <code>pip install requests</code></li><li>A free key: subscribe to the Basic plan (50 calls a month) on the Pricing tab of the <a href="https://rapidapi.com/highbrowfame/api/australian-supermarket-prices-api-coles-woolworths-aldi">Australian Supermarket Prices API</a> and copy your <code>x-rapidapi-key</code>. One run of this script makes up to 12 calls.</li></ul>
+<h2>The script</h2>
+<pre><code>import os
+import re
+import requests
+
+HOST = &quot;australian-supermarket-prices-api-coles-woolworths-aldi.p.rapidapi.com&quot;
+STORES = [&quot;coles&quot;, &quot;woolworths&quot;, &quot;aldi&quot;]
+# (what to search for, a word the product name must contain, words it must not contain)
+BASKET = [(&quot;full cream milk 2l&quot;, &quot;milk&quot;, [&quot;lactose&quot;]), (&quot;white bread&quot;, &quot;bread&quot;, [&quot;gluten&quot;]),
+          (&quot;butter 500g&quot;, &quot;butter&quot;, [&quot;peanut&quot;, &quot;potato&quot;]), (&quot;rolled oats&quot;, &quot;oats&quot;, [&quot;organic&quot;])]
+
+
+def search(store, query):
+    r = requests.get(
+        f&quot;https://{HOST}/grocery-au/search&quot;,
+        params={&quot;store&quot;: store, &quot;query&quot;: query, &quot;limit&quot;: 5},
+        headers={&quot;x-rapidapi-key&quot;: os.environ[&quot;RAPIDAPI_KEY&quot;], &quot;x-rapidapi-host&quot;: HOST},
+        timeout=90,
+    )
+    r.raise_for_status()
+    return r.json()
+
+
+def per_kg_or_litre(p):
+    &quot;&quot;&quot;Stores quote unit prices per 100 g, per 1 kg, per 1 L ... Turn them all into a price per kg or per litre.&quot;&quot;&quot;
+    m = re.match(r&quot;\s*([\d.]*)\s*(kg|g|ml|l)\b&quot;, (p.get(&quot;unitMeasure&quot;) or &quot;&quot;).lower())
+    if not m or p.get(&quot;unitPrice&quot;) is None:
+        return None  # e.g. priced per item (&quot;1ea&quot;)
+    qty = float(m.group(1) or 1)
+    grams_or_ml = m.group(2) in (&quot;g&quot;, &quot;ml&quot;)
+    return p[&quot;unitPrice&quot;] / qty * (1000 if grams_or_ml else 1)
+
+
+def cheapest(answer, word, avoid):
+    &quot;&quot;&quot;The matching product with the lowest price per kg or litre.&quot;&quot;&quot;
+    hits = [p for p in answer[&quot;results&quot;]
+            if p.get(&quot;price&quot;) and word in p[&quot;name&quot;].lower()
+            and not any(a in p[&quot;name&quot;].lower() for a in avoid) and per_kg_or_litre(p)]
+    return min(hits, key=per_kg_or_litre, default=None)
+
+
+def main():
+    best = {}  # item -&gt; (price per kg or litre, store)
+    for store in STORES:
+        print(store.upper())
+        for query, word, avoid in BASKET:
+            answer = search(store, query)
+            problems = answer.get(&quot;problems&quot;) or []
+            if problems and problems[0].get(&quot;status&quot;) == &quot;FAILED&quot;:
+                # The search failed, e.g. the store's own site is down; the answer says why in plain words.
+                print(&quot;  skipped:&quot;, (problems[0].get(&quot;error&quot;) or &quot;search failed&quot;).split(&quot;. &quot;)[0])
+                break
+            p = cheapest(answer, word, avoid)
+            if p is None:
+                print(f&quot;  {query}: no match&quot;)
+                continue
+            kg = per_kg_or_litre(p)
+            print(f&quot;  {p['name'][:40]:&lt;40} ${p['price']:&gt;5.2f}  ${kg:&gt;6.2f} per kg/L&quot;)
+            if query not in best or kg &lt; best[query][0]:
+                best[query] = (kg, store)
+    print()
+    print(&quot;Best value per kg or litre:&quot;)
+    for query, (kg, store) in best.items():
+        print(f&quot;  {query:&lt;19} {store:&lt;11} ${kg:.2f}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+<h2>Run it</h2>
+<pre><code>export RAPIDAPI_KEY=your_key_here      # Windows PowerShell: $env:RAPIDAPI_KEY = "your_key_here"
+python au_basket.py</code></pre>
+<h2>Real output</h2>
+<p>From a run on 9 December 2026. Woolworths returned no products on that run and its answer gave the reason in problems, so the script skipped Woolworths. When Woolworths answers, it is listed like the others.</p>
+<pre><code>COLES
+  Coles Full Cream Milk                    $ 3.40  $  1.70 per kg/L
+  Coles High Fibre White Sandwich Bread    $ 3.50  $  5.00 per kg/L
+  Coles Salted Butter                      $ 7.00  $ 14.00 per kg/L
+  Coles Simply Rolled Oats                 $ 3.50  $  1.90 per kg/L
+WOOLWORTHS
+  skipped: The Woolworths online shop is not available right now
+ALDI
+  Full Cream Milk 2L                       $ 3.39  $  1.70 per kg/L
+  White Sandwich Sliced Bread 650g         $ 2.39  $  3.70 per kg/L
+  Unsalted Butter 500g                     $ 6.99  $ 14.00 per kg/L
+  Rolled Oats 750g                         $ 1.49  $  2.00 per kg/L
+
+Best value per kg or litre:
+  full cream milk 2l  coles       $1.70
+  white bread         aldi        $3.70
+  butter 500g         coles       $14.00
+  rolled oats         coles       $1.90</code></pre>
+<h2>How it works</h2>
+<ul><li>search() calls /grocery-au/search with store, query and limit=5 and returns the JSON answer.</li><li>cheapest() keeps the products whose name contains the word you want and none of the words you do not want (so butter does not pick peanut butter), then takes the lowest price per kg or litre.</li><li>per_kg_or_litre() reads unitPrice and unitMeasure (for example 0.37 and &quot;100 g&quot;) and turns them into a price per kg or litre. Products priced per item (&quot;1ea&quot;) are skipped.</li><li>If a search fails, problems says why in plain words; the script prints its first sentence and moves on to the next store. A search that finds nothing suitable prints &quot;no match&quot;.</li></ul>
+<h2>Take it further</h2>
+<ul><li>Add IGA with store=iga and a postcode: IGA prices are set per store.</li><li>Run it every week and append the prices per kg to a CSV file to track them over time.</li><li>Add onlySpecials=true to a search to list only products on special, for a half-price alert.</li><li>Need the UK, New Zealand or the US too? The all-country Grocery Prices API covers them with one key.</li></ul>
+<p>Store pages: <a href="coles-price-api.html">Coles price API</a>, <a href="woolworths-price-api.html">Woolworths price API</a>, <a href="aldi-australia-price-api.html">ALDI Australia price API</a>, <a href="iga-price-api.html">IGA price API</a>.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/australian-supermarket-prices-api-coles-woolworths-aldi">Get your free key</a></p>
+<footer>Independent API, not affiliated with or endorsed by any supermarket or brand named on this site. The Pricing tab of each listing always shows the current plans.</footer>
+</body>
+</html>
