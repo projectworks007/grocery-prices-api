@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sainsbury's Nectar prices in Python: find the best Nectar offers</title>
+<meta name="description" content="A short Python script that checks Sainsbury's for Nectar prices on the things you buy, shows the offer price, the normal price, the saving and the end date, best deal first. Real output included.">
+<link rel="canonical" href="https://projectworks007.github.io/grocery-prices-api/sainsburys-nectar-prices-python.html">
+<style>body{font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:860px;margin:0 auto;padding:24px 18px;color:#1d2330}a{color:#0b5bd3}h1{font-size:1.9em;line-height:1.2;margin:.2em 0 .4em}h2{margin-top:1.8em}pre{background:#f3f5f8;border:1px solid #dde2ea;border-radius:6px;padding:12px;overflow-x:auto;font-size:.88em}code{font-family:ui-monospace,Consolas,monospace}table{border-collapse:collapse;width:100%;margin:.6em 0}th,td{border:1px solid #dde2ea;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f3f5f8}.cta{display:inline-block;background:#0b5bd3;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;margin:6px 0}.lead{font-size:1.1em}nav{font-size:.92em;margin-bottom:12px}footer{margin-top:3em;font-size:.85em;color:#5a6475;border-top:1px solid #dde2ea;padding-top:12px}dt{font-weight:600;margin-top:.8em}dd{margin-left:0}</style>
+</head>
+<body>
+<nav><a href="./">Supermarket Prices API</a> · <a href="./#stores">All stores</a></nav>
+<h1>Find the best Sainsbury's Nectar prices in Python</h1>
+<p class="lead">Sainsbury's Nectar prices can be a third or even half below the normal price, but only for a limited time. This script checks Sainsbury's for the things you buy often with the UK Supermarket Prices API, keeps the Nectar offers and lists them with the normal price, the saving and the date the offer ends.</p>
+<p>Change the watchlist to your own products and run it once a week. There is no scraper to maintain: one HTTP call per search.</p>
+<h2>What you need</h2>
+<ul><li>Python 3 and <code>pip install requests</code></li><li>A free key: subscribe to the Basic plan (50 calls a month) on the Pricing tab of the <a href="https://rapidapi.com/highbrowfame/api/uk-supermarket-prices-tesco-sainsburys-asda-morrisons">UK Supermarket Prices API</a> and copy your <code>x-rapidapi-key</code>. One run of this script makes 4 calls. Once a week that is about 17 calls a month, inside the free plan; a daily check of these 4 words (about 120 calls a month) fits the Pro plan (2,500 calls for US$9.99).</li></ul>
+<h2>The script</h2>
+<pre><code>import os
+import requests
+
+HOST = &quot;uk-supermarket-prices-tesco-sainsburys-asda-morrisons.p.rapidapi.com&quot;
+WATCHLIST = [&quot;coffee&quot;, &quot;chocolate&quot;, &quot;cheese&quot;, &quot;laundry&quot;]  # what you buy often
+SHOW = 15  # print the best this many
+
+
+def offers(query):
+    &quot;&quot;&quot;One Sainsbury's search that returns only products on offer.&quot;&quot;&quot;
+    r = requests.get(
+        f&quot;https://{HOST}/grocery-uk/search&quot;,
+        params={&quot;store&quot;: &quot;sainsburys&quot;, &quot;query&quot;: query, &quot;onlySpecials&quot;: &quot;true&quot;, &quot;limit&quot;: 20},
+        headers={&quot;x-rapidapi-key&quot;: os.environ[&quot;RAPIDAPI_KEY&quot;], &quot;x-rapidapi-host&quot;: HOST},
+        timeout=90,
+    )
+    r.raise_for_status()
+    return r.json()
+
+
+def percent_off(product):
+    &quot;&quot;&quot;How much cheaper than the normal price, in percent (0 when there is no normal price).&quot;&quot;&quot;
+    if product.get(&quot;price&quot;) and product.get(&quot;wasPrice&quot;):
+        return max(0, round(100 * (1 - product[&quot;price&quot;] / product[&quot;wasPrice&quot;])))
+    return 0
+
+
+deals, seen = [], set()
+for query in WATCHLIST:
+    answer = offers(query)
+    problems = answer.get(&quot;problems&quot;) or []
+    if problems and problems[0].get(&quot;status&quot;) == &quot;FAILED&quot;:
+        print(query, &quot;skipped:&quot;, (problems[0].get(&quot;error&quot;) or &quot;search failed&quot;).split(&quot;. &quot;)[0])
+        continue
+    for product in answer.get(&quot;results&quot;) or []:
+        key = product.get(&quot;sku&quot;) or product[&quot;name&quot;]
+        if product.get(&quot;isClubPrice&quot;) and product.get(&quot;price&quot;) and key not in seen:  # Nectar offers only
+            seen.add(key)
+            deals.append(product)
+
+# biggest saving first
+deals.sort(key=lambda p: (-percent_off(p), p[&quot;name&quot;]))
+print(&quot;offer&quot;.rjust(7), &quot;normal&quot;.rjust(7), &quot; off&quot;, &quot; ends&quot;.ljust(11), &quot; product&quot;)
+for p in deals[:SHOW]:
+    normal = f&quot;£{p['wasPrice']:6.2f}&quot; if p.get(&quot;wasPrice&quot;) else &quot;-&quot;.rjust(7)
+    ends = (p.get(&quot;promoEndDate&quot;) or &quot;&quot;)[:10] or &quot;-&quot;
+    print(f&quot;£{p['price']:6.2f}&quot;, normal, f&quot;{percent_off(p):3}%&quot;, &quot;&quot;, ends.ljust(10), &quot;&quot;, p[&quot;name&quot;][:44])
+print(f&quot;{len(deals)} Nectar offers on your watchlist&quot;)</code></pre>
+<h2>Run it</h2>
+<pre><code>export RAPIDAPI_KEY=your_key_here      # Windows PowerShell: $env:RAPIDAPI_KEY = "your_key_here"
+python uk_nectar.py</code></pre>
+<h2>Real output</h2>
+<p>From a run on 9 December 2026: the best 15 of 80 Nectar offers.</p>
+<pre><code>  offer  normal  off  ends        product
+£  3.65 £  7.25  50%  2026-12-15  Nescafe Azera Americano Intense Instant Coff
+£  3.65 £  7.25  50%  2026-12-15  Nescafé Azera Americano Decaff Instant Coffe
+£  3.65 £  7.25  50%  2026-12-15  Nescafé Azera Americano Instant Coffee 90g
+£  1.50 £  2.50  40%  2026-12-24  Cadbury 125g Chocolate Christmas Selection B
+£  6.95 £ 11.50  40%  2026-12-25  Ferrero Rocher Milk Chocolate &amp; Hazelnut Pra
+£  2.50 £  4.00  38%  2026-12-25  After Eight Dark Mint Chocolate Box 300g
+£  1.25 £  2.00  38%  2026-12-15  McVitie's Club Mint Biscuit Bars Multipack 7
+£  1.25 £  2.00  38%  2026-12-15  McVitie's Club Orange Biscuit Bars Multipack
+£  3.25 £  5.00  35%  2026-12-31  Davidstow Crackler Cornish Extra Mature Ched
+£  1.65 £  2.55  35%  2026-12-15  Nescafé 7 x 18.5g Gingerbread Latte Flavour 
+£  6.25 £  9.40  34%  2026-12-15  Nescafé Gold Alta Rica Instant Coffee 190g
+£  6.25 £  9.40  34%  2026-12-15  Nescafé Gold Blend Espresso Instant Coffee 1
+£  4.00 £  6.00  33%  2026-12-14  McVitie's Victoria 490g Classic Biscuit Sele
+£  1.50 £  2.25  33%  2026-12-15  Quality Street 110g Zingy Orange Matchmakers
+£  1.50 £  2.25  33%  2026-12-15  Quality Street Matchmakers 110g Cool Mint Ch
+80 Nectar offers on your watchlist</code></pre>
+<h2>How it works</h2>
+<ul><li>offers() calls /grocery-uk/search with store=sainsburys, onlySpecials=true and limit=20, so only products on offer come back.</li><li>isClubPrice is true for Nectar-card prices; price is the offer price, wasPrice the normal price and promoEndDate the last day of the offer. A Nectar multi-buy can come without wasPrice: the script shows - for its normal price.</li><li>percent_off() works out the saving from price and wasPrice; the list is sorted by it, and a product that two watchlist words both found is shown once.</li><li>If a search fails, problems says why in plain words; the script prints its first sentence and goes on with the next word.</li></ul>
+<h2>Take it further</h2>
+<ul><li>Get a Monday-morning e-mail or Slack message with the new Nectar prices.</li><li>Track a product: save price and wasPrice to a CSV file every day and see how often it is on a Nectar price.</li><li>Lidl Plus offers carry isClubPrice too: run the same searches with store=lidl (on 9 December 2026 Lidl had no offers for these four words).</li><li>Need Australia, New Zealand or the US too? The all-country Grocery Prices API covers them with one key.</li></ul>
+<p>Store pages: <a href="sainsburys-price-api.html">Sainsbury's price API</a>.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/uk-supermarket-prices-tesco-sainsburys-asda-morrisons">Get your free key</a></p>
+<footer>Independent API, not affiliated with or endorsed by any supermarket or brand named on this site. The Pricing tab of each listing always shows the current plans.</footer>
+</body>
+</html>
