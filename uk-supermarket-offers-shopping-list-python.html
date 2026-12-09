@@ -14,7 +14,7 @@
 <p class="lead">Is anything on your shopping list on offer right now? This script searches Tesco, Sainsbury's, Asda and ALDI UK with the UK Supermarket Prices API and prints the matching products that are on offer, with the previous price or the offer text, such as a Nectar price.</p>
 <p>It is the core of a price-drop alert: run it every morning and send the lines to Slack, Discord or e-mail.</p>
 <h2>What you need</h2>
-<ul><li>Python 3 and <code>pip install requests</code></li><li>A free key: subscribe to the Basic plan (50 calls a month) on the Pricing tab of the <a href="https://rapidapi.com/highbrowfame/api/uk-supermarket-prices-tesco-sainsburys-asda-morrisons">UK Supermarket Prices API</a> and copy your <code>x-rapidapi-key</code>. One run of this script makes 16 calls.</li></ul>
+<ul><li>Python 3 and <code>pip install requests</code></li><li>A free key: subscribe to the Basic plan (50 calls a month) on the Pricing tab of the <a href="https://rapidapi.com/highbrowfame/api/uk-supermarket-prices-tesco-sainsburys-asda-morrisons">UK Supermarket Prices API</a> and copy your <code>x-rapidapi-key</code>. One run of this script makes 16 calls. Run every morning, that is about 480 calls a month: the free Basic plan covers 3 runs, and Pro (US$9.99 a month, 2,500 calls) covers a daily alert.</li></ul>
 <h2>The script</h2>
 <pre><code>import os
 import requests
