@@ -20,6 +20,7 @@
 ## Guides
 
 - [Compare Coles, Woolworths and ALDI prices in Python](https://projectworks007.github.io/grocery-prices-api/coles-woolworths-aldi-price-comparison-python.html)
+- [Find Coles and Woolworths half-price specials in Python](https://projectworks007.github.io/grocery-prices-api/coles-woolworths-half-price-specials-python.html)
 - [Find offers on your shopping list at Tesco, Sainsbury's, Asda and ALDI](https://projectworks007.github.io/grocery-prices-api/uk-supermarket-offers-shopping-list-python.html)
 - [Price a recipe's shopping list with real supermarket prices](https://projectworks007.github.io/grocery-prices-api/recipe-cost-meal-planner-supermarket-prices-python.html)
 - [Track Trader Joe's and Whole Foods Market prices over time](https://projectworks007.github.io/grocery-prices-api/trader-joes-whole-foods-price-tracker-python.html)
