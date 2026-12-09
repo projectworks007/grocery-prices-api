@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price a recipe's shopping list with real supermarket prices: a meal-planner and AI-agent tool (Python)</title>
+<meta name="description" content="Give a meal planner or an AI assistant real grocery prices: a Python function, a tool definition and a tool handler that find the best-value product at PAK'nSAVE, New World or Woolworths NZ and price a recipe's shopping list. Real output included.">
+<link rel="canonical" href="https://projectworks007.github.io/grocery-prices-api/recipe-cost-meal-planner-supermarket-prices-python.html">
+<style>body{font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:860px;margin:0 auto;padding:24px 18px;color:#1d2330}a{color:#0b5bd3}h1{font-size:1.9em;line-height:1.2;margin:.2em 0 .4em}h2{margin-top:1.8em}pre{background:#f3f5f8;border:1px solid #dde2ea;border-radius:6px;padding:12px;overflow-x:auto;font-size:.88em}code{font-family:ui-monospace,Consolas,monospace}table{border-collapse:collapse;width:100%;margin:.6em 0}th,td{border:1px solid #dde2ea;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f3f5f8}.cta{display:inline-block;background:#0b5bd3;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;margin:6px 0}.lead{font-size:1.1em}nav{font-size:.92em;margin-bottom:12px}footer{margin-top:3em;font-size:.85em;color:#5a6475;border-top:1px solid #dde2ea;padding-top:12px}dt{font-weight:600;margin-top:.8em}dd{margin-left:0}</style>
+</head>
+<body>
+<nav><a href="./">Supermarket Prices API</a> · <a href="./#stores">All stores</a></nav>
+<h1>Price a recipe's shopping list with real supermarket prices</h1>
+<p class="lead">Meal planners and AI cooking assistants need real prices to say what a recipe's shopping costs or whether a week's plan fits a budget. This guide wraps the New Zealand Supermarket Prices API in one function, get_grocery_price(), gives the same function as a tool definition an AI model can call, and a run_tool() handler that answers the model's tool call.</p>
+<p>The example prices the shopping for spaghetti bolognese at PAK'nSAVE. The same pattern works for the UK, Australia and the US with their own listings.</p>
+<h2>What you need</h2>
+<ul><li>Python 3 and <code>pip install requests</code></li><li>A free key: subscribe to the Basic plan (50 calls a month) on the Pricing tab of the <a href="https://rapidapi.com/highbrowfame/api/new-zealand-supermarket-prices-api-woolworths-countdown">New Zealand Supermarket Prices API</a> and copy your <code>x-rapidapi-key</code>. One run of this script makes 4 calls.</li></ul>
+<h2>The script</h2>
+<pre><code>import os
+import re
+import requests
+
+HOST = &quot;new-zealand-supermarket-prices-api-woolworths-countdown.p.rapidapi.com&quot;
+
+
+def per_kg_or_litre(p):
+    &quot;&quot;&quot;Unit prices come per 10 g, 100 g or 1 kg: turn them into a price per kg (or litre).&quot;&quot;&quot;
+    m = re.match(r&quot;\s*([\d.]*)\s*(kg|g|ml|l)\b&quot;, (p.get(&quot;unitMeasure&quot;) or &quot;&quot;).lower())
+    if not m or p.get(&quot;unitPrice&quot;) is None:
+        return None
+    return p[&quot;unitPrice&quot;] / float(m.group(1) or 1) * (1000 if m.group(2) in (&quot;g&quot;, &quot;ml&quot;) else 1)
+
+
+def get_grocery_price(store, query, postcode=None):
+    &quot;&quot;&quot;Search one supermarket and return the cheapest matching product (or None).&quot;&quot;&quot;
+    params = {&quot;store&quot;: store, &quot;query&quot;: query, &quot;limit&quot;: 5}
+    if postcode:
+        params[&quot;postcode&quot;] = postcode  # PAK'nSAVE and New World prices are set per store
+    r = requests.get(
+        f&quot;https://{HOST}/grocery-nz/search&quot;,
+        params=params,
+        headers={&quot;x-rapidapi-key&quot;: os.environ[&quot;RAPIDAPI_KEY&quot;], &quot;x-rapidapi-host&quot;: HOST},
+        timeout=90,
+    )
+    r.raise_for_status()
+    answer = r.json()
+    word = query.split()[-1].rstrip(&quot;s&quot;).lower()
+    hits = [p for p in answer[&quot;results&quot;] if p.get(&quot;price&quot;) and word in p[&quot;name&quot;].lower() and per_kg_or_litre(p)]
+    best = min(hits, key=per_kg_or_litre, default=None)
+    store_name = (answer.get(&quot;store&quot;) or {}).get(&quot;name&quot;, store)
+    return best, store_name
+
+
+# The same function as a tool an AI model can call (Anthropic tool format; OpenAI names input_schema &quot;parameters&quot;).
+TOOL = {
+    &quot;name&quot;: &quot;get_grocery_price&quot;,
+    &quot;description&quot;: &quot;Cheapest matching product and its price at a New Zealand supermarket.&quot;,
+    &quot;input_schema&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;properties&quot;: {
+            &quot;store&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;enum&quot;: [&quot;paknsave&quot;, &quot;new-world&quot;, &quot;woolworths-nz&quot;]},
+            &quot;query&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;description&quot;: &quot;Product to search for, e.g. 'beef mince'&quot;},
+            &quot;postcode&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;description&quot;: &quot;4-digit NZ postcode, PAK'nSAVE and New World only (optional)&quot;},
+        },
+        &quot;required&quot;: [&quot;store&quot;, &quot;query&quot;],
+    },
+}
+
+def run_tool(name, tool_input):
+    &quot;&quot;&quot;When the model asks for the tool, run it and send this dict back as the tool result.&quot;&quot;&quot;
+    if name != &quot;get_grocery_price&quot;:
+        raise ValueError(f&quot;unknown tool {name}&quot;)
+    p, store_name = get_grocery_price(**tool_input)
+    if p is None:
+        return {&quot;store&quot;: store_name, &quot;found&quot;: False}
+    return {&quot;store&quot;: store_name, &quot;found&quot;: True, &quot;product&quot;: p[&quot;name&quot;], &quot;price&quot;: p[&quot;price&quot;],
+            &quot;unitPriceText&quot;: p.get(&quot;unitPriceText&quot;), &quot;currency&quot;: p.get(&quot;currency&quot;)}
+
+
+RECIPE = {&quot;name&quot;: &quot;Spaghetti bolognese&quot;, &quot;serves&quot;: 4,
+          &quot;ingredients&quot;: [&quot;spaghetti&quot;, &quot;beef mince&quot;, &quot;pasta sauce&quot;, &quot;brown onions&quot;]}
+
+
+def main():
+    total, where = 0.0, None
+    print(RECIPE[&quot;name&quot;], &quot;for&quot;, RECIPE[&quot;serves&quot;])
+    for item in RECIPE[&quot;ingredients&quot;]:
+        p, where = get_grocery_price(&quot;paknsave&quot;, item)
+        if p is None:
+            print(f&quot;  {item:&lt;13} not found&quot;)
+            continue
+        total += p[&quot;price&quot;]
+        print(f&quot;  {item:&lt;13} {p['name'][:34]:&lt;34} ${p['price']:&gt;5.2f}  {p.get('unitPriceText') or ''}&quot;)
+    print(f&quot;  shelf price of the packs: ${total:.2f} at {where}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+<h2>Run it</h2>
+<pre><code>export RAPIDAPI_KEY=your_key_here      # Windows PowerShell: $env:RAPIDAPI_KEY = "your_key_here"
+python nz_recipe_cost.py</code></pre>
+<h2>Real output</h2>
+<p>From a run on 9 December 2026, without a postcode, so the default store (PAK'nSAVE Albany, Auckland) answered. The total is the shelf price of the packs, not the cost of the amounts the recipe uses; the unit prices let you work that out.</p>
+<pre><code>Spaghetti bolognese for 4
+  spaghetti     Pams Spaghetti Pasta               $ 1.52  $0.30 / 100g
+  beef mince    NZ Beef Mince                      $18.99  $18.99 / 1kg
+  pasta sauce   Pams Tomato &amp; Garlic Pasta Sauce   $ 2.29  $0.55 / 100g
+  brown onions  Value Brown Onions                 $ 6.49  $3.25 / 1kg
+  shelf price of the packs: $29.29 at PAK'nSAVE Albany</code></pre>
+<h2>How it works</h2>
+<ul><li>get_grocery_price() searches one store and returns the matching product with the lowest price per kg or litre, plus the name of the store whose prices were used.</li><li>PAK'nSAVE and New World prices are set per store: pass a 4-digit postcode and the API uses the store at that postcode, or the one with the closest postcode number.</li><li>TOOL is a JSON schema for function calling. When the model answers with a tool call for get_grocery_price, pass its name and input to run_tool() and send the returned dict back as the tool result.</li><li>Products priced per item, without a weight, are left out of the per-kg comparison.</li></ul>
+<h2>Take it further</h2>
+<ul><li>Scale to the recipe: multiply the price per kg by the amount the recipe needs (for example 0.5 kg of mince).</li><li>Compare stores: call get_grocery_price for paknsave, new-world and woolworths-nz and keep the cheapest.</li><li>UK, Australia or the US: the same code with that listing's host and path, or one key for all four countries with the Grocery Prices API.</li></ul>
+<p>Store pages: <a href="paknsave-price-api.html">PAK'nSAVE price API</a>, <a href="new-world-price-api.html">New World price API</a>, <a href="woolworths-nz-price-api.html">Woolworths New Zealand (formerly Countdown) price API</a>.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/new-zealand-supermarket-prices-api-woolworths-countdown">Get your free key</a></p>
+<footer>Independent API, not affiliated with or endorsed by any supermarket or brand named on this site. The Pricing tab of each listing always shows the current plans.</footer>
+</body>
+</html>
