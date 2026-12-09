@@ -17,6 +17,12 @@
 - New Zealand: Woolworths New Zealand (formerly Countdown) (woolworths-nz), PAK'nSAVE (paknsave), New World (new-world)
 - United States: Whole Foods Market (whole-foods), Trader Joe's (trader-joes)
 
+## Guides
+
+- [Compare Coles, Woolworths and ALDI prices in Python](https://projectworks007.github.io/grocery-prices-api/coles-woolworths-aldi-price-comparison-python.html)
+- [Find offers on your shopping list at Tesco, Sainsbury's, Asda and ALDI](https://projectworks007.github.io/grocery-prices-api/uk-supermarket-offers-shopping-list-python.html)
+- [Price a recipe's shopping list with real supermarket prices](https://projectworks007.github.io/grocery-prices-api/recipe-cost-meal-planner-supermarket-prices-python.html)
+
 ## Pages
 
 - [Tesco price API](https://projectworks007.github.io/grocery-prices-api/tesco-price-api.html)
