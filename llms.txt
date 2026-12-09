@@ -1,0 +1,37 @@
+# Supermarket Prices API
+
+> Keyword search of 15 supermarkets plus Argos in the UK, Australia, New Zealand and the US; returns product name, price, was-price, offer, unit price and pack size as JSON, wherever the store shows them. Sold on RapidAPI; every listing has a free Basic plan with 50 calls a month.
+
+## Endpoints (GET, headers x-rapidapi-key and x-rapidapi-host)
+
+- United Kingdom: https://uk-supermarket-prices-tesco-sainsburys-asda-morrisons.p.rapidapi.com/grocery-uk/search?store=...&query=...&limit=1..50 (GBP); listing: https://rapidapi.com/highbrowfame/api/uk-supermarket-prices-tesco-sainsburys-asda-morrisons
+- Australia: https://australian-supermarket-prices-api-coles-woolworths-aldi.p.rapidapi.com/grocery-au/search?store=...&query=...&limit=1..50 (AUD); listing: https://rapidapi.com/highbrowfame/api/australian-supermarket-prices-api-coles-woolworths-aldi
+- New Zealand: https://new-zealand-supermarket-prices-api-woolworths-countdown.p.rapidapi.com/grocery-nz/search?store=...&query=...&limit=1..50 (NZD); listing: https://rapidapi.com/highbrowfame/api/new-zealand-supermarket-prices-api-woolworths-countdown
+- United States: https://us-grocery-prices-api-whole-foods-market-trader-joe-s.p.rapidapi.com/grocery-us/search?store=...&query=...&limit=1..50 (USD); listing: https://rapidapi.com/highbrowfame/api/us-grocery-prices-api-whole-foods-market-trader-joe-s
+- All four countries with one key: https://rapidapi.com/highbrowfame/api/grocery-prices-api-tesco-coles-woolworths-asda-more
+
+## Stores (store value)
+
+- United Kingdom: Tesco (tesco), Sainsbury's (sainsburys), Asda (asda), Morrisons (morrisons), ALDI UK (aldi), Lidl (lidl), Argos (argos)
+- Australia: Coles (coles), Woolworths (woolworths), ALDI Australia (aldi), IGA (iga)
+- New Zealand: Woolworths New Zealand (formerly Countdown) (woolworths-nz), PAK'nSAVE (paknsave), New World (new-world)
+- United States: Whole Foods Market (whole-foods), Trader Joe's (trader-joes)
+
+## Pages
+
+- [Tesco price API](https://projectworks007.github.io/grocery-prices-api/tesco-price-api.html)
+- [Sainsbury's price API](https://projectworks007.github.io/grocery-prices-api/sainsburys-price-api.html)
+- [Asda price API](https://projectworks007.github.io/grocery-prices-api/asda-price-api.html)
+- [Morrisons price API](https://projectworks007.github.io/grocery-prices-api/morrisons-price-api.html)
+- [ALDI UK price API](https://projectworks007.github.io/grocery-prices-api/aldi-uk-price-api.html)
+- [Lidl price API](https://projectworks007.github.io/grocery-prices-api/lidl-uk-price-api.html)
+- [Argos price API](https://projectworks007.github.io/grocery-prices-api/argos-price-api.html)
+- [Coles price API](https://projectworks007.github.io/grocery-prices-api/coles-price-api.html)
+- [Woolworths price API](https://projectworks007.github.io/grocery-prices-api/woolworths-price-api.html)
+- [ALDI Australia price API](https://projectworks007.github.io/grocery-prices-api/aldi-australia-price-api.html)
+- [IGA price API](https://projectworks007.github.io/grocery-prices-api/iga-price-api.html)
+- [Woolworths New Zealand (formerly Countdown) price API](https://projectworks007.github.io/grocery-prices-api/woolworths-nz-price-api.html)
+- [PAK'nSAVE price API](https://projectworks007.github.io/grocery-prices-api/paknsave-price-api.html)
+- [New World price API](https://projectworks007.github.io/grocery-prices-api/new-world-price-api.html)
+- [Whole Foods Market price API](https://projectworks007.github.io/grocery-prices-api/whole-foods-price-api.html)
+- [Trader Joe's price API](https://projectworks007.github.io/grocery-prices-api/trader-joes-price-api.html)
