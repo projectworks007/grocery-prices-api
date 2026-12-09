@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supermarket Prices API: Tesco, Coles, Woolworths, Sainsbury's, Asda, ALDI and more as JSON</title>
+<meta name="description" content="Grocery price API for 15 supermarkets plus Argos in the UK, Australia, New Zealand and the US: search by keyword, get price, offers, unit price and pack size as JSON. Free Basic plan with 50 calls a month.">
+<link rel="canonical" href="https://projectworks007.github.io/grocery-prices-api/">
+<style>body{font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:860px;margin:0 auto;padding:24px 18px;color:#1d2330}a{color:#0b5bd3}h1{font-size:1.9em;line-height:1.2;margin:.2em 0 .4em}h2{margin-top:1.8em}pre{background:#f3f5f8;border:1px solid #dde2ea;border-radius:6px;padding:12px;overflow-x:auto;font-size:.88em}code{font-family:ui-monospace,Consolas,monospace}table{border-collapse:collapse;width:100%;margin:.6em 0}th,td{border:1px solid #dde2ea;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f3f5f8}.cta{display:inline-block;background:#0b5bd3;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;margin:6px 0}.lead{font-size:1.1em}nav{font-size:.92em;margin-bottom:12px}footer{margin-top:3em;font-size:.85em;color:#5a6475;border-top:1px solid #dde2ea;padding-top:12px}dt{font-weight:600;margin-top:.8em}dd{margin-left:0}</style>
+</head>
+<body>
+<nav><a href="./">Supermarket Prices API</a> · <a href="./#stores">All stores</a></nav>
+<h1>Supermarket Prices API</h1>
+<p class="lead">Search 15 supermarkets plus Argos in the United Kingdom, Australia, New Zealand and the United States by keyword and get product name, price, was-price, offer, unit price, pack size, image and link as clean JSON, wherever the store shows them. Every listing has a free Basic plan with 50 calls a month.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/grocery-prices-api-tesco-coles-woolworths-asda-more">Try all four countries with one key</a></p>
+<h2 id="stores">Stores</h2>
+<h3>United Kingdom (GBP)</h3><ul><li><a href="tesco-price-api.html">Tesco price API</a></li><li><a href="sainsburys-price-api.html">Sainsbury's price API</a></li><li><a href="asda-price-api.html">Asda price API</a></li><li><a href="morrisons-price-api.html">Morrisons price API</a></li><li><a href="aldi-uk-price-api.html">ALDI UK price API</a></li><li><a href="lidl-uk-price-api.html">Lidl price API</a></li><li><a href="argos-price-api.html">Argos price API</a></li></ul><p><a href="https://rapidapi.com/highbrowfame/api/uk-supermarket-prices-tesco-sainsburys-asda-morrisons">UK Supermarket Prices API on RapidAPI</a></p>
+<h3>Australia (AUD)</h3><ul><li><a href="coles-price-api.html">Coles price API</a></li><li><a href="woolworths-price-api.html">Woolworths price API</a></li><li><a href="aldi-australia-price-api.html">ALDI Australia price API</a></li><li><a href="iga-price-api.html">IGA price API</a></li></ul><p><a href="https://rapidapi.com/highbrowfame/api/australian-supermarket-prices-api-coles-woolworths-aldi">Australian Supermarket Prices API on RapidAPI</a></p>
+<h3>New Zealand (NZD)</h3><ul><li><a href="woolworths-nz-price-api.html">Woolworths New Zealand (formerly Countdown) price API</a></li><li><a href="paknsave-price-api.html">PAK'nSAVE price API</a></li><li><a href="new-world-price-api.html">New World price API</a></li></ul><p><a href="https://rapidapi.com/highbrowfame/api/new-zealand-supermarket-prices-api-woolworths-countdown">New Zealand Supermarket Prices API on RapidAPI</a></p>
+<h3>United States (USD)</h3><ul><li><a href="whole-foods-price-api.html">Whole Foods Market price API</a></li><li><a href="trader-joes-price-api.html">Trader Joe's price API</a></li></ul><p><a href="https://rapidapi.com/highbrowfame/api/us-grocery-prices-api-whole-foods-market-trader-joe-s">US Supermarket Prices API on RapidAPI</a></p>
+<h2>How it works</h2>
+<ol><li>Pick the country listing, or the all-country one, and subscribe to the free Basic plan.</li><li>Copy your <code>x-rapidapi-key</code> from the code snippet on the listing.</li><li>Call <code>/grocery-uk/search</code>, <code>/grocery-au/search</code>, <code>/grocery-nz/search</code> or <code>/grocery-us/search</code> with <code>store</code> and <code>query</code>.</li></ol>
+<pre><code>curl --get "https://uk-supermarket-prices-tesco-sainsburys-asda-morrisons.p.rapidapi.com/grocery-uk/search" \
+  --data-urlencode "store=sainsburys" \
+  --data-urlencode "query=baked beans" \
+  --data-urlencode "limit=5" \
+  -H "x-rapidapi-key: YOUR_KEY" \
+  -H "x-rapidapi-host: uk-supermarket-prices-tesco-sainsburys-asda-morrisons.p.rapidapi.com"</code></pre>
+<pre><code>import requests
+
+r = requests.get(
+    "https://uk-supermarket-prices-tesco-sainsburys-asda-morrisons.p.rapidapi.com/grocery-uk/search",
+    params={"store": "sainsburys", "query": "baked beans", "limit": 5},
+    headers={"x-rapidapi-key": "YOUR_KEY", "x-rapidapi-host": "uk-supermarket-prices-tesco-sainsburys-asda-morrisons.p.rapidapi.com"},
+    timeout=90,
+)
+for p in r.json()["results"]:
+    print(p["name"], p["price"], p.get("unitPriceText"))</code></pre>
+<h2>What people build with it</h2>
+<ul><li>Price comparison apps: Coles vs Woolworths, Tesco vs Sainsbury's vs Asda</li><li>Basket and cost-of-living trackers</li><li>Half-price and offer alerts on Slack, Discord or e-mail</li><li>AI shopping assistants and meal planners</li></ul>
+<h2>Code examples</h2>
+<ul><li><a href="https://github.com/projectworks007/uk-supermarket-prices-api">UK examples on GitHub</a> (Python, Node.js, curl)</li><li><a href="https://github.com/projectworks007/australian-supermarket-prices-api">Australian examples on GitHub</a>, with a Coles vs Woolworths basket comparison</li></ul>
+<footer>Independent API, not affiliated with or endorsed by any supermarket or brand named on this site. The Pricing tab of each listing always shows the current plans.</footer>
+</body>
+</html>
