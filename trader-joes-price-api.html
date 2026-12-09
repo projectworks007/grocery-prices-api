@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trader Joe's price API: search products, get prices as JSON (USD)</title>
+<meta name="description" content="Trader Joe's API for developers: search products by keyword and get price, unit price and pack size as JSON in USD. Free Basic plan with 50 calls a month; curl and Python examples.">
+<link rel="canonical" href="https://projectworks007.github.io/grocery-prices-api/trader-joes-price-api.html">
+<style>body{font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:860px;margin:0 auto;padding:24px 18px;color:#1d2330}a{color:#0b5bd3}h1{font-size:1.9em;line-height:1.2;margin:.2em 0 .4em}h2{margin-top:1.8em}pre{background:#f3f5f8;border:1px solid #dde2ea;border-radius:6px;padding:12px;overflow-x:auto;font-size:.88em}code{font-family:ui-monospace,Consolas,monospace}table{border-collapse:collapse;width:100%;margin:.6em 0}th,td{border:1px solid #dde2ea;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f3f5f8}.cta{display:inline-block;background:#0b5bd3;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;margin:6px 0}.lead{font-size:1.1em}nav{font-size:.92em;margin-bottom:12px}footer{margin-top:3em;font-size:.85em;color:#5a6475;border-top:1px solid #dde2ea;padding-top:12px}dt{font-weight:600;margin-top:.8em}dd{margin-left:0}</style>
+</head>
+<body>
+<nav><a href="./">Supermarket Prices API</a> · <a href="./#stores">All stores</a></nav>
+<h1>Trader Joe's price API</h1>
+<p class="lead">Search Trader Joe's by keyword, the way you would in the store's search box, and get the matching products with price, unit price and category as clean JSON, in USD.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/us-grocery-prices-api-whole-foods-market-trader-joe-s">Try it free: 50 calls a month</a></p>
+<h2>What you get for Trader Joe's</h2>
+<ul><li>National shelf prices with unit prices, categories and tags.</li><li>No sale prices and no was-price: the chain does not run sales.</li><li>No barcode and no product link.</li></ul>
+<h2>A real answer</h2>
+<p>The first product of the Trader Joe's search for "coffee", price as read on 9 December 2026, with the main fields:</p>
+<pre><code>{
+  &quot;name&quot;: &quot;Pumpkin Spice Coffee&quot;,
+  &quot;brand&quot;: &quot;Trader Joe's&quot;,
+  &quot;packageSize&quot;: &quot;14 Oz&quot;,
+  &quot;price&quot;: 9.99,
+  &quot;currency&quot;: &quot;USD&quot;,
+  &quot;unitPrice&quot;: 0.71,
+  &quot;unitMeasure&quot;: &quot;1 Oz&quot;,
+  &quot;unitPriceText&quot;: &quot;$0.71 / 1 Oz&quot;,
+  &quot;category&quot;: &quot;Beverages / Coffee &amp; Tea&quot;,
+  &quot;scrapedAt&quot;: &quot;2026-12-09T16:41:59.475Z&quot;
+}</code></pre>
+<h2>Fields in this answer</h2>
+<table><tr><th>Field</th><th>Meaning</th></tr><tr><td><code>name</code></td><td>Product name</td></tr><tr><td><code>brand</code></td><td>Brand</td></tr><tr><td><code>packageSize</code></td><td>Pack size</td></tr><tr><td><code>price</code></td><td>Price</td></tr><tr><td><code>currency</code></td><td>Currency of every price</td></tr><tr><td><code>unitPrice</code></td><td>Price per unit: at Trader Joe's per ounce, pound or other unit when the pack size is known; at Whole Foods Market only for products sold by weight</td></tr><tr><td><code>unitMeasure</code></td><td>The unit of unitPrice</td></tr><tr><td><code>unitPriceText</code></td><td>Unit price as the store writes it</td></tr><tr><td><code>category</code></td><td>Category</td></tr><tr><td><code>scrapedAt</code></td><td>When the price was read</td></tr></table>
+<p>Every answer also has <code>results</code>, <code>count</code> and <code>problems</code> (why a search returned nothing, in plain words). A field the store does not provide comes back as <code>null</code> or is left out, so read fields with a default.</p>
+<h2>Quick start</h2>
+<p>Subscribe to the free Basic plan on the listing's Pricing tab, copy your <code>x-rapidapi-key</code>, then:</p>
+<pre><code>curl --get "https://us-grocery-prices-api-whole-foods-market-trader-joe-s.p.rapidapi.com/grocery-us/search" \
+  --data-urlencode "store=trader-joes" \
+  --data-urlencode "query=coffee" \
+  --data-urlencode "limit=5" \
+  -H "x-rapidapi-key: YOUR_KEY" \
+  -H "x-rapidapi-host: us-grocery-prices-api-whole-foods-market-trader-joe-s.p.rapidapi.com"</code></pre>
+<pre><code>import requests
+
+r = requests.get(
+    "https://us-grocery-prices-api-whole-foods-market-trader-joe-s.p.rapidapi.com/grocery-us/search",
+    params={"store": "trader-joes", "query": "coffee", "limit": 5},
+    headers={"x-rapidapi-key": "YOUR_KEY", "x-rapidapi-host": "us-grocery-prices-api-whole-foods-market-trader-joe-s.p.rapidapi.com"},
+    timeout=90,
+)
+for p in r.json()["results"]:
+    print(p["name"], p["price"], p.get("unitPriceText"))</code></pre>
+<h2>Questions</h2>
+<dl><dt>Does the Trader Joe's API return barcodes?</dt><dd>No. Match products by name and pack size instead.</dd><dt>Are Trader Joe's prices the same in every store?</dt><dd>There is no store parameter for Trader Joe's: each product comes with one price.</dd><dt>Does it show Trader Joe's offers?</dt><dd>No. The chain does not run sales, so there are no sale prices and no was-price.</dd><dt>How fast is an answer?</dt><dd>It depends on the store's own website; set a timeout of 60 seconds or more.</dd></dl>
+<h2>Good for</h2>
+<ul><li>Price comparison apps (compare with <a href="whole-foods-price-api.html">Whole Foods Market</a>)</li><li>Basket and cost-of-living trackers</li><li>AI shopping assistants and meal planners</li></ul>
+<h2>Plans for the US API</h2>
+<table><tr><th>Plan</th><th>Price per month</th><th>Calls per month</th></tr><tr><td>Basic</td><td>free</td><td>50</td></tr><tr><td>Pro</td><td>US$9.99</td><td>1,000</td></tr><tr><td>Ultra</td><td>US$29.99</td><td>3,000</td></tr><tr><td>Mega</td><td>US$99.99</td><td>10,000</td></tr></table>
+<p>One request is one call, whether it returns 1 product or 50. Plans as listed on 8 December 2026.</p>
+<p>More than one country with one key: the <a href="https://rapidapi.com/highbrowfame/api/grocery-prices-api-tesco-coles-woolworths-asda-more">Grocery Prices API</a> covers the UK, Australia, New Zealand and the US in one subscription.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/us-grocery-prices-api-whole-foods-market-trader-joe-s">Get your free key</a></p>
+<footer>Independent API, not affiliated with or endorsed by any supermarket or brand named on this site. The Pricing tab of each listing always shows the current plans.</footer>
+</body>
+</html>
