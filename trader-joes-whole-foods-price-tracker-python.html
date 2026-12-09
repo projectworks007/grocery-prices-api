@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track Trader Joe's and Whole Foods Market prices in Python (daily CSV price history)</title>
+<meta name="description" content="A Python price tracker for Trader Joe's and Whole Foods Market: run it every day, it saves the prices to a CSV file and prints every new product and price change. Real output included.">
+<link rel="canonical" href="https://projectworks007.github.io/grocery-prices-api/trader-joes-whole-foods-price-tracker-python.html">
+<style>body{font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:860px;margin:0 auto;padding:24px 18px;color:#1d2330}a{color:#0b5bd3}h1{font-size:1.9em;line-height:1.2;margin:.2em 0 .4em}h2{margin-top:1.8em}pre{background:#f3f5f8;border:1px solid #dde2ea;border-radius:6px;padding:12px;overflow-x:auto;font-size:.88em}code{font-family:ui-monospace,Consolas,monospace}table{border-collapse:collapse;width:100%;margin:.6em 0}th,td{border:1px solid #dde2ea;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f3f5f8}.cta{display:inline-block;background:#0b5bd3;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;margin:6px 0}.lead{font-size:1.1em}nav{font-size:.92em;margin-bottom:12px}footer{margin-top:3em;font-size:.85em;color:#5a6475;border-top:1px solid #dde2ea;padding-top:12px}dt{font-weight:600;margin-top:.8em}dd{margin-left:0}</style>
+</head>
+<body>
+<nav><a href="./">Supermarket Prices API</a> · <a href="./#stores">All stores</a></nav>
+<h1>Track Trader Joe's and Whole Foods Market prices over time</h1>
+<p class="lead">Price trackers for Trader Joe's and Whole Foods Market are popular hobby projects, and keeping a scraper of your own working is the hard part. This script asks the US Grocery Prices API instead: it searches a watch list at both chains, appends every price to prices.csv and prints what is new or changed since the last run.</p>
+<p>Run it once a day (cron, Windows Task Scheduler or a scheduled GitHub Actions workflow) and the CSV file becomes your price history.</p>
+<h2>What you need</h2>
+<ul><li>Python 3 and <code>pip install requests</code></li><li>A free key: subscribe to the Basic plan (50 calls a month) on the Pricing tab of the <a href="https://rapidapi.com/highbrowfame/api/us-grocery-prices-api-whole-foods-market-trader-joe-s">US Grocery Prices API</a> and copy your <code>x-rapidapi-key</code>. One run of this script makes 4 calls. Run once a day, that is about 120 calls a month: the free Basic plan covers 12 runs, and Pro (US$9.99 a month, 1,000 calls) covers a daily tracker.</li></ul>
+<h2>The script</h2>
+<pre><code>import csv
+import datetime
+import os
+import requests
+
+HOST = &quot;us-grocery-prices-api-whole-foods-market-trader-joe-s.p.rapidapi.com&quot;
+FILE = &quot;prices.csv&quot;
+# (store, what to search for, a word the product name must contain)
+WATCH = [(&quot;trader-joes&quot;, &quot;coffee&quot;, &quot;coffee&quot;), (&quot;trader-joes&quot;, &quot;olive oil&quot;, &quot;olive&quot;),
+         (&quot;whole-foods&quot;, &quot;oat milk&quot;, &quot;oat&quot;), (&quot;whole-foods&quot;, &quot;olive oil&quot;, &quot;olive&quot;)]
+POSTCODE = &quot;10019&quot;  # Whole Foods Market prices are set per store: use your ZIP code
+
+
+def search(store, query):
+    params = {&quot;store&quot;: store, &quot;query&quot;: query, &quot;limit&quot;: 3}
+    if store == &quot;whole-foods&quot;:
+        params[&quot;postcode&quot;] = POSTCODE
+    r = requests.get(
+        f&quot;https://{HOST}/grocery-us/search&quot;,
+        params=params,
+        headers={&quot;x-rapidapi-key&quot;: os.environ[&quot;RAPIDAPI_KEY&quot;], &quot;x-rapidapi-host&quot;: HOST},
+        timeout=90,
+    )
+    r.raise_for_status()
+    return r.json()
+
+
+def last_prices():
+    &quot;&quot;&quot;The most recent price of each (store, brand, product, pack size) seen in earlier runs.&quot;&quot;&quot;
+    last = {}
+    if os.path.exists(FILE):
+        with open(FILE, newline=&quot;&quot;, encoding=&quot;utf-8&quot;) as f:
+            for row in csv.DictReader(f):
+                if row.get(&quot;price&quot;):
+                    last[(row[&quot;store&quot;], row[&quot;brand&quot;], row[&quot;name&quot;], row[&quot;size&quot;])] = float(row[&quot;price&quot;])
+    return last
+
+
+def main():
+    today = datetime.date.today().isoformat()
+    last = last_prices()
+    rows = []
+    for store, query, word in WATCH:
+        try:
+            answer = search(store, query)
+        except requests.RequestException as e:
+            print(f&quot;{store}: {query}: request failed, try again later ({e})&quot;)
+            continue
+        problems = answer.get(&quot;problems&quot;) or []
+        if problems and problems[0].get(&quot;status&quot;) == &quot;FAILED&quot;:
+            print(f&quot;{store}: {query}: {problems[0].get('error') or 'search failed'}&quot;)
+            continue
+        for p in answer[&quot;results&quot;]:
+            if p.get(&quot;price&quot;) is None or word not in p[&quot;name&quot;].lower():
+                continue
+            brand, size = p.get(&quot;brand&quot;) or &quot;&quot;, p.get(&quot;packageSize&quot;) or &quot;&quot;
+            old = last.get((store, brand, p[&quot;name&quot;], size))
+            change = &quot;new&quot; if old is None else &quot;same&quot; if old == p[&quot;price&quot;] else f&quot;was ${old:.2f}&quot;
+            rows.append({&quot;date&quot;: today, &quot;store&quot;: store, &quot;brand&quot;: brand, &quot;name&quot;: p[&quot;name&quot;], &quot;size&quot;: size,
+                         &quot;price&quot;: p[&quot;price&quot;], &quot;change&quot;: change})
+    new_file = not os.path.exists(FILE)
+    with open(FILE, &quot;a&quot;, newline=&quot;&quot;, encoding=&quot;utf-8&quot;) as f:
+        w = csv.DictWriter(f, fieldnames=[&quot;date&quot;, &quot;store&quot;, &quot;brand&quot;, &quot;name&quot;, &quot;size&quot;, &quot;price&quot;, &quot;change&quot;])
+        if new_file:
+            w.writeheader()
+        w.writerows(rows)
+    for r in rows:
+        if r[&quot;change&quot;] != &quot;same&quot;:
+            print(f&quot;{r['store']:&lt;12} {r['brand'][:14]:&lt;14} {r['name'][:34]:&lt;34} {r['size']:&lt;12} ${r['price']:&gt;6.2f}  {r['change']}&quot;)
+    print(f&quot;{len(rows)} prices saved to {FILE} for {today}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+<h2>Run it</h2>
+<pre><code>export RAPIDAPI_KEY=your_key_here      # Windows PowerShell: $env:RAPIDAPI_KEY = "your_key_here"
+python us_price_history.py</code></pre>
+<h2>Real output</h2>
+<p>The first run, on 9 December 2026, so every product is new. Whole Foods Market prices are those of the store at ZIP code 10019 (Columbus Circle, New York). On later runs only new products and price changes are printed, for example &quot;was $7.99&quot;.</p>
+<pre><code>trader-joes  Trader Joe's   Pumpkin Spice Coffee               14 Oz        $  9.99  new
+trader-joes  Trader Joe's   Autumn Maple Coffee                14 Oz        $  9.99  new
+trader-joes  Trader Joe's   Ethiopia Guji Coffee               12 Oz        $ 10.99  new
+trader-joes  Trader Joe's   California Extra Virgin Olive Oil  16.9 Fl Oz   $  8.99  new
+trader-joes  Trader Joe's   Premium Extra Virgin Olive Oil     32 Fl Oz     $ 12.49  new
+trader-joes  Trader Joe's   Imported Olive Oil Packed in Italy 33.8 Fl Oz   $  9.99  new
+whole-foods  Elmhurst       Unsweetened Oat Milk               32 FZ        $  7.29  new
+whole-foods  Edenesque      Barista Blend Oat Milk             32 FZ        $  7.99  new
+whole-foods  PlantStrong    Unsweetened Oat Milk               32 FZ        $  5.99  new
+whole-foods  O Olive Oil    Organic Extra Virgin Olive Oil     16.9 FZ      $ 21.99  new
+whole-foods  O Olive Oil    Organic Extra Virgin Olive Oil     8.5 FZ       $ 13.49  new
+whole-foods  Graza          Frizzle Olive Oil 2L               67.6 FZ      $ 25.49  new
+12 prices saved to prices.csv for 2026-12-09</code></pre>
+<h2>How it works</h2>
+<ul><li>search() calls /grocery-us/search with store, query and limit=3. For Whole Foods Market it adds postcode, because its prices are set per store.</li><li>last_prices() reads the CSV file and remembers the latest price of each store, brand, product and pack size.</li><li>main() compares each price with that memory, appends today's rows to prices.csv and prints the new products and the changes.</li><li>The name filter drops products whose name does not contain the word you want, because a search can also bring back related products.</li></ul>
+<h2>Take it further</h2>
+<ul><li>Run it daily with cron or a scheduled GitHub Actions workflow and commit prices.csv to keep the history.</li><li>For Whole Foods Market, add onlySpecials=true to watch only products on sale or with an Amazon Prime member price (memberPrice).</li><li>Chart the CSV with pandas to see how prices moved over a month.</li><li>Need the UK, Australia or New Zealand too? The all-country Grocery Prices API covers them with one key.</li></ul>
+<p>Store pages: <a href="trader-joes-price-api.html">Trader Joe's price API</a>, <a href="whole-foods-price-api.html">Whole Foods Market price API</a>.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/us-grocery-prices-api-whole-foods-market-trader-joe-s">Get your free key</a></p>
+<footer>Independent API, not affiliated with or endorsed by any supermarket or brand named on this site. The Pricing tab of each listing always shows the current plans.</footer>
+</body>
+</html>
