@@ -52,6 +52,7 @@ for p in r.json()["results"]:
     print(p["name"], p["price"], p.get("unitPriceText"))</code></pre>
 <h2>Questions</h2>
 <dl><dt>Does the Trader Joe's API return barcodes?</dt><dd>No. Match products by name and pack size instead.</dd><dt>Are Trader Joe's prices the same in every store?</dt><dd>There is no store parameter for Trader Joe's: each product comes with one price.</dd><dt>Does it show Trader Joe's offers?</dt><dd>No. The chain does not run sales, so there are no sale prices and no was-price.</dd><dt>How fast is an answer?</dt><dd>It depends on the store's own website; set a timeout of 60 seconds or more.</dd></dl>
+<p><strong>Guide:</strong> <a href="trader-joes-whole-foods-price-tracker-python.html">Track Trader Joe's and Whole Foods Market prices over time</a></p>
 <h2>Good for</h2>
 <ul><li>Price comparison apps (compare with <a href="whole-foods-price-api.html">Whole Foods Market</a>)</li><li>Basket and cost-of-living trackers</li><li>AI shopping assistants and meal planners</li></ul>
 <h2>Plans for the US API</h2>
