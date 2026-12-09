@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coles and Woolworths half-price specials alert in Python</title>
+<meta name="description" content="A short Python script that checks Coles and Woolworths for specials on the things you buy, keeps the ones at least 40% off and lists the best deals first. Real output included.">
+<link rel="canonical" href="https://projectworks007.github.io/grocery-prices-api/coles-woolworths-half-price-specials-python.html">
+<style>body{font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:860px;margin:0 auto;padding:24px 18px;color:#1d2330}a{color:#0b5bd3}h1{font-size:1.9em;line-height:1.2;margin:.2em 0 .4em}h2{margin-top:1.8em}pre{background:#f3f5f8;border:1px solid #dde2ea;border-radius:6px;padding:12px;overflow-x:auto;font-size:.88em}code{font-family:ui-monospace,Consolas,monospace}table{border-collapse:collapse;width:100%;margin:.6em 0}th,td{border:1px solid #dde2ea;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f3f5f8}.cta{display:inline-block;background:#0b5bd3;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;margin:6px 0}.lead{font-size:1.1em}nav{font-size:.92em;margin-bottom:12px}footer{margin-top:3em;font-size:.85em;color:#5a6475;border-top:1px solid #dde2ea;padding-top:12px}dt{font-weight:600;margin-top:.8em}dd{margin-left:0}</style>
+</head>
+<body>
+<nav><a href="./">Supermarket Prices API</a> · <a href="./#stores">All stores</a></nav>
+<h1>Find Coles and Woolworths half-price specials in Python</h1>
+<p class="lead">Coles and Woolworths put hundreds of products on special every week, many of them at half price. This script checks both stores for the things you buy often, with the Australian Supermarket Prices API, keeps the specials that are at least 40% off and prints the best deals first.</p>
+<p>Change the watchlist to your own products and run it every Wednesday, when the new specials start. There is no scraper to maintain: one HTTP call per search.</p>
+<h2>What you need</h2>
+<ul><li>Python 3 and <code>pip install requests</code></li><li>A free key: subscribe to the Basic plan (50 calls a month) on the Pricing tab of the <a href="https://rapidapi.com/highbrowfame/api/australian-supermarket-prices-api-coles-woolworths-aldi">Australian Supermarket Prices API</a> and copy your <code>x-rapidapi-key</code>. One run of this script makes 8 calls. Once a week (the specials change every Wednesday) that is about 35 calls a month, inside the free plan.</li></ul>
+<h2>The script</h2>
+<pre><code>import os
+import requests
+
+HOST = &quot;australian-supermarket-prices-api-coles-woolworths-aldi.p.rapidapi.com&quot;
+STORES = [&quot;coles&quot;, &quot;woolworths&quot;]
+WATCHLIST = [&quot;chocolate&quot;, &quot;coffee&quot;, &quot;laundry&quot;, &quot;chips&quot;]  # what you buy often
+MIN_SAVE = 40  # report specials of at least this many percent off
+SHOW = 15  # print the best this many
+
+
+def specials(store, query):
+    r = requests.get(
+        f&quot;https://{HOST}/grocery-au/search&quot;,
+        params={&quot;store&quot;: store, &quot;query&quot;: query, &quot;onlySpecials&quot;: &quot;true&quot;, &quot;limit&quot;: 20},
+        headers={&quot;x-rapidapi-key&quot;: os.environ[&quot;RAPIDAPI_KEY&quot;], &quot;x-rapidapi-host&quot;: HOST},
+        timeout=90,
+    )
+    r.raise_for_status()
+    return r.json()
+
+
+def percent_off(p):
+    &quot;&quot;&quot;savePercent when the store gives it, else worked out from price and wasPrice.&quot;&quot;&quot;
+    if p.get(&quot;savePercent&quot;):
+        return p[&quot;savePercent&quot;]
+    if p.get(&quot;price&quot;) and p.get(&quot;wasPrice&quot;) and p[&quot;wasPrice&quot;] &gt; p[&quot;price&quot;]:
+        return round(100 * (1 - p[&quot;price&quot;] / p[&quot;wasPrice&quot;]))
+    return 0
+
+
+def main():
+    deals = []
+    for store in STORES:
+        for query in WATCHLIST:
+            answer = specials(store, query)
+            problems = answer.get(&quot;problems&quot;) or []
+            if problems and problems[0].get(&quot;status&quot;) == &quot;FAILED&quot;:
+                print(f&quot;{store} {query}: skipped,&quot;, (problems[0].get(&quot;error&quot;) or &quot;search failed&quot;).split(&quot;. &quot;)[0])
+                continue
+            for p in answer[&quot;results&quot;]:
+                off = percent_off(p)
+                if off &gt;= MIN_SAVE:
+                    deals.append((off, store, p))
+    seen, best = set(), []
+    # biggest percent off first; on a tie, the bigger saving in dollars first
+    for off, store, p in sorted(deals, key=lambda d: (-d[0], d[2][&quot;price&quot;] - d[2][&quot;wasPrice&quot;])):
+        key = (store, p.get(&quot;stockcode&quot;) or p.get(&quot;productId&quot;) or p[&quot;name&quot;])
+        if key not in seen:  # the same product can match two watchlist words
+            seen.add(key)
+            best.append((off, store, p))
+    print(f&quot;{'store':&lt;11} {'now':&gt;7} {'was':&gt;7} {'off':&gt;4}  product&quot;)
+    for off, store, p in best[:SHOW]:
+        print(f&quot;{store:&lt;11} ${p['price']:&gt;6.2f} ${p['wasPrice']:&gt;6.2f} {off:&gt;3}%  {p['name'][:46]}&quot;)
+    for store in STORES:
+        print(f&quot;{store}: {sum(1 for d in best if d[1] == store)} specials of {MIN_SAVE}% or more&quot;)
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+<h2>Run it</h2>
+<pre><code>export RAPIDAPI_KEY=your_key_here      # Windows PowerShell: $env:RAPIDAPI_KEY = "your_key_here"
+python au_half_price.py</code></pre>
+<h2>Real output</h2>
+<p>From a run on 9 December 2026: the best 15 of 75 deals. While the Woolworths website is down, Woolworths products come from Woolworths’ own weekly catalogue: in-store prices of the advertised products, and each product says so in its note field.</p>
+<pre><code>store           now     was  off  product
+coles       $ 39.00 $119.00  67%  Lavazza A Modo Mio Tiny White Coffee Capsule M
+woolworths  $  9.00 $ 20.00  55%  Toblerone Biscoff Pralines 176g
+coles       $ 18.00 $ 36.00  50%  Vanish Napisan Gold Colours Stain Remover
+coles       $ 18.00 $ 36.00  50%  Vanish Napisan Gold Crystal White Stain Remove
+coles       $ 18.00 $ 36.00  50%  OMO Ultimate Laundry Detergent Washing Powder
+coles       $ 18.00 $ 36.00  50%  OMO Ultimate Laundry Liquid Detergent 40 Washe
+coles       $ 18.00 $ 36.00  50%  OMO Ultimate Sensitive 3in1 Laundry Detergent 
+woolworths  $ 15.00 $ 30.00  50%  Cadbury Favourites 686-700g
+woolworths  $ 15.00 $ 30.00  50%  Lindt Lindor Gift Box 232-235g
+woolworths  $ 15.00 $ 30.00  50%  Lindt Lindor Cornet 268-272g
+woolworths  $ 15.00 $ 30.00  50%  OMO Active or Sensitive Laundry Liquid 2 Litre
+coles       $ 14.50 $ 29.00  50%  Dynamo Professional Laundry 7 In 1 Liquid
+coles       $ 14.50 $ 29.00  50%  Dynamo Professional Odour Eliminating Laundry 
+coles       $ 14.50 $ 29.00  50%  Dynamo Professional Oxi Laundry Discs
+coles       $ 14.50 $ 29.00  50%  Dynamo Professional Oxi Plus Laundry Liquid
+coles: 50 specials of 40% or more
+woolworths: 25 specials of 40% or more</code></pre>
+<h2>How it works</h2>
+<ul><li>specials() calls /grocery-au/search with store, query, onlySpecials=true and limit=20, so only products on special come back.</li><li>percent_off() uses savePercent when the store gives it and otherwise works it out from price and wasPrice.</li><li>The script keeps specials of at least MIN_SAVE percent, sorts them by percent off (then by the saving in dollars) and drops a product that two watchlist words both found.</li><li>If a search fails, problems says why in plain words; the script prints its first sentence and goes on with the next search.</li></ul>
+<h2>Take it further</h2>
+<ul><li>Send the list to yourself on Slack, Discord or e-mail every Wednesday morning.</li><li>Set MIN_SAVE = 50 to see only half-price deals.</li><li>Add ALDI with store=aldi, or IGA with store=iga and a postcode.</li><li>Need the UK, New Zealand or the US too? The all-country Grocery Prices API covers them with one key.</li></ul>
+<p>Store pages: <a href="coles-price-api.html">Coles price API</a>, <a href="woolworths-price-api.html">Woolworths price API</a>.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/australian-supermarket-prices-api-coles-woolworths-aldi">Get your free key</a></p>
+<footer>Independent API, not affiliated with or endorsed by any supermarket or brand named on this site. The Pricing tab of each listing always shows the current plans.</footer>
+</body>
+</html>
