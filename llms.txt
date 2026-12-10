@@ -10,6 +10,11 @@
 - United States: https://us-grocery-prices-api-whole-foods-market-trader-joe-s.p.rapidapi.com/grocery-us/search?store=...&query=...&limit=1..50 (USD); listing: https://rapidapi.com/highbrowfame/api/us-grocery-prices-api-whole-foods-market-trader-joe-s
 - All four countries with one key: https://rapidapi.com/highbrowfame/api/grocery-prices-api-tesco-coles-woolworths-asda-more
 
+## Also on API.market (header x-api-market-key; a free trial plan of 100 calls, then monthly plans from US$9.99)
+
+- United Kingdom (Tesco, Sainsbury's, Asda and Morrisons): https://api.market/store/highbrow_fame/uk-supermarket-prices
+- Australia (Coles, Woolworths, ALDI Australia and IGA): https://api.market/store/highbrow_fame/australian-supermarket-prices
+
 ## Stores (store value)
 
 - United Kingdom: Tesco (tesco), Sainsbury's (sainsburys), Asda (asda), Morrisons (morrisons), ALDI UK (aldi), Lidl (lidl), Argos (argos)
