@@ -49,6 +49,7 @@ for p in r.json()["results"]:
     print(p["name"], p["price"], p.get("unitPriceText"))</code></pre>
 <h2>Questions</h2>
 <dl><dt>Does the Argos API return barcodes?</dt><dd>No. Match products by name and pack size instead.</dd><dt>Are Argos prices the same in every store?</dt><dd>There is no store parameter for Argos: each product comes with one price.</dd><dt>Does it show Argos offers?</dt><dd>Yes: isOnSpecial, the saving and the offer text, and the previous price where the store shows one. onlySpecials=true returns only products on offer.</dd><dt>How fast is an answer?</dt><dd>Often 10 to 30 seconds for this store, so set a timeout of 60 seconds or more.</dd></dl>
+<p><strong>Alternatives:</strong> <a href="supermarket-price-api-comparison-uk-australia-nz.html">Supermarket price APIs for the UK, Australia and New Zealand compared</a>, with prices and free tiers side by side.</p>
 <h2>Good for</h2>
 <ul><li>Price comparison apps (compare with <a href="tesco-price-api.html">Tesco</a>, <a href="sainsburys-price-api.html">Sainsbury's</a>, <a href="asda-price-api.html">Asda</a>, <a href="morrisons-price-api.html">Morrisons</a>, <a href="aldi-uk-price-api.html">ALDI UK</a>, <a href="lidl-uk-price-api.html">Lidl</a>)</li><li>Basket and cost-of-living trackers</li><li>Offer alerts</li><li>AI shopping assistants and meal planners</li></ul>
 <h2>Plans for the UK API</h2>
