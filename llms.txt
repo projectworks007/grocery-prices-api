@@ -22,6 +22,10 @@
 - New Zealand: Woolworths New Zealand (formerly Countdown) (woolworths-nz), PAK'nSAVE (paknsave), New World (new-world)
 - United States: Whole Foods Market (whole-foods), Trader Joe's (trader-joes)
 
+## Supermarket prices this week
+
+- [Grocery prices this week: milk, bread, eggs, bananas and butter at 15 supermarkets (10 December 2026)](https://projectworks007.github.io/grocery-prices-api/supermarket-prices-this-week-2026-12-10.html)
+
 ## Comparison
 
 - [Supermarket price APIs for the UK, Australia and New Zealand compared](https://projectworks007.github.io/grocery-prices-api/supermarket-price-api-comparison-uk-australia-nz.html)
