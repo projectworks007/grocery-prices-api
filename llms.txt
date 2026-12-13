@@ -14,6 +14,8 @@
 
 - United Kingdom (Tesco, Sainsbury's, Asda and Morrisons): https://api.market/store/highbrow_fame/uk-supermarket-prices
 - Australia (Coles, Woolworths, ALDI Australia and IGA): https://api.market/store/highbrow_fame/australian-supermarket-prices
+- New Zealand (Woolworths New Zealand (formerly Countdown), PAK'nSAVE and New World): https://api.market/store/highbrow_fame/new-zealand-supermarket-prices
+- United States (Whole Foods Market and Trader Joe's): https://api.market/store/highbrow_fame/us-grocery-prices
 
 ## Stores (store value)
 
