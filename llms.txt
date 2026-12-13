@@ -1,6 +1,6 @@
 # Supermarket Prices API
 
-> Keyword search of 15 supermarkets plus Argos in the UK, Australia, New Zealand and the US; returns product name, price, was-price, offer, unit price and pack size as JSON, wherever the store shows them. Sold on RapidAPI; every listing has a free Basic plan with 50 calls a month.
+> Keyword search of 17 supermarkets plus Argos in the UK, Australia, New Zealand, the US and South Africa; returns product name, price, was-price, offer, unit price and pack size as JSON, wherever the store shows them. Sold on RapidAPI; every listing has a free Basic plan with 50 calls a month.
 
 ## Endpoints (GET, headers x-rapidapi-key and x-rapidapi-host)
 
@@ -8,7 +8,8 @@
 - Australia: https://australian-supermarket-prices-api-coles-woolworths-aldi.p.rapidapi.com/grocery-au/search?store=...&query=...&limit=1..50 (AUD); listing: https://rapidapi.com/highbrowfame/api/australian-supermarket-prices-api-coles-woolworths-aldi
 - New Zealand: https://new-zealand-supermarket-prices-api-woolworths-countdown.p.rapidapi.com/grocery-nz/search?store=...&query=...&limit=1..50 (NZD); listing: https://rapidapi.com/highbrowfame/api/new-zealand-supermarket-prices-api-woolworths-countdown
 - United States: https://us-grocery-prices-api-whole-foods-market-trader-joe-s.p.rapidapi.com/grocery-us/search?store=...&query=...&limit=1..50 (USD); listing: https://rapidapi.com/highbrowfame/api/us-grocery-prices-api-whole-foods-market-trader-joe-s
-- All four countries with one key: https://rapidapi.com/highbrowfame/api/grocery-prices-api-tesco-coles-woolworths-asda-more
+- South Africa: https://south-africa-grocery-prices-api-checkers-shoprite.p.rapidapi.com/grocery-za/search?store=...&query=...&limit=1..25 (ZAR); listing: https://rapidapi.com/highbrowfame/api/south-africa-grocery-prices-api-checkers-shoprite
+- The UK, Australia, New Zealand and the US with one key: https://rapidapi.com/highbrowfame/api/grocery-prices-api-tesco-coles-woolworths-asda-more
 
 ## Also on API.market (header x-api-market-key; a free trial plan of 100 calls, then monthly plans from US$9.99)
 
@@ -23,6 +24,7 @@
 - Australia: Coles (coles), Woolworths (woolworths), ALDI Australia (aldi), IGA (iga)
 - New Zealand: Woolworths New Zealand (formerly Countdown) (woolworths-nz), PAK'nSAVE (paknsave), New World (new-world)
 - United States: Whole Foods Market (whole-foods), Trader Joe's (trader-joes)
+- South Africa: Checkers (checkers), Shoprite South Africa (shoprite). Fields: shelf price, Xtra Savings card price, deal dates, availability, EAN barcode; no unit price, no category, no product link; no store choice
 
 ## Supermarket prices this week
 
@@ -58,4 +60,6 @@
 - [PAK'nSAVE price API](https://projectworks007.github.io/grocery-prices-api/paknsave-price-api.html)
 - [New World price API](https://projectworks007.github.io/grocery-prices-api/new-world-price-api.html)
 - [Whole Foods Market price API](https://projectworks007.github.io/grocery-prices-api/whole-foods-price-api.html)
+- [Checkers price API](https://projectworks007.github.io/grocery-prices-api/checkers-price-api.html)
+- [Shoprite South Africa price API](https://projectworks007.github.io/grocery-prices-api/shoprite-south-africa-price-api.html)
 - [Trader Joe's price API](https://projectworks007.github.io/grocery-prices-api/trader-joes-price-api.html)
