@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shoprite South Africa price API: product prices as JSON (ZAR)</title>
+<meta name="description" content="Shoprite South Africa price API: search by keyword, get price, specials, Xtra Savings card price and barcode as JSON in ZAR. Free plan, 50 calls a month.">
+<link rel="canonical" href="https://projectworks007.github.io/grocery-prices-api/shoprite-south-africa-price-api.html">
+<style>body{font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:860px;margin:0 auto;padding:24px 18px;color:#1d2330}a{color:#0b5bd3}h1{font-size:1.9em;line-height:1.2;margin:.2em 0 .4em}h2{margin-top:1.8em}pre{background:#f3f5f8;border:1px solid #dde2ea;border-radius:6px;padding:12px;overflow-x:auto;font-size:.88em}code{font-family:ui-monospace,Consolas,monospace}table{border-collapse:collapse;width:100%;margin:.6em 0}th,td{border:1px solid #dde2ea;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f3f5f8}.cta{display:inline-block;background:#0b5bd3;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;margin:6px 0}.lead{font-size:1.1em}nav{font-size:.92em;margin-bottom:12px}footer{margin-top:3em;font-size:.85em;color:#5a6475;border-top:1px solid #dde2ea;padding-top:12px}dt{font-weight:600;margin-top:.8em}dd{margin-left:0}</style>
+</head>
+<body>
+<nav><a href="./">Supermarket Prices API</a> · <a href="./#stores">All stores</a></nav>
+<h1>Shoprite South Africa price API</h1>
+<p class="lead">Search Shoprite South Africa by keyword, the way you would in the store's search box, and get the matching products with shelf price, specials, Xtra Savings card price and EAN barcode as clean JSON, in ZAR.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/south-africa-grocery-prices-api-checkers-shoprite">Try it free: 50 calls a month</a></p>
+<h2>What you get for Shoprite South Africa</h2>
+<ul><li>Shelf price, Xtra Savings card price, deal dates, availability and EAN barcode.</li><li>The shelf price stays in price; the card price is in memberPrice.</li><li>Prices are the online prices the chain's website shows for its default store. You cannot choose a store yet.</li><li>No unit price, no category and no link to a product page.</li><li>Up to 25 products per call.</li></ul>
+<h2>A real answer</h2>
+<p>The first product of the Shoprite South Africa search for "milk", price as read on 13 December 2026, with the main fields:</p>
+<pre><code>{
+  &quot;name&quot;: &quot;Clover Fresh Full Cream Milk 2L&quot;,
+  &quot;brand&quot;: &quot;Clover&quot;,
+  &quot;packageSize&quot;: &quot;2L&quot;,
+  &quot;price&quot;: 37.99,
+  &quot;currency&quot;: &quot;ZAR&quot;,
+  &quot;isOnSpecial&quot;: true,
+  &quot;promotion&quot;: &quot;Xtra Savings card price R29.99 (Now R29.99), until 2027-01-31&quot;,
+  &quot;memberPrice&quot;: 29.99,
+  &quot;memberProgram&quot;: &quot;Xtra Savings&quot;,
+  &quot;promoStartDate&quot;: &quot;2026-09-14&quot;,
+  &quot;promoEndDate&quot;: &quot;2027-01-31&quot;,
+  &quot;isAvailable&quot;: true,
+  &quot;availabilityStatus&quot;: &quot;In stock&quot;,
+  &quot;barcode&quot;: &quot;6001299000270&quot;,
+  &quot;scrapedAt&quot;: &quot;2026-12-13T14:06:52.411Z&quot;
+}</code></pre>
+<h2>Fields in this answer</h2>
+<table><tr><th>Field</th><th>Meaning</th></tr><tr><td><code>name</code></td><td>Product name</td></tr><tr><td><code>brand</code></td><td>Brand</td></tr><tr><td><code>packageSize</code></td><td>Pack size</td></tr><tr><td><code>price</code></td><td>Shelf price; it is never replaced by the card price</td></tr><tr><td><code>currency</code></td><td>Currency of every price</td></tr><tr><td><code>isOnSpecial</code></td><td>Whether the product is on offer</td></tr><tr><td><code>promotion</code></td><td>Offer text, for example Buy 2 For R56</td></tr><tr><td><code>memberPrice</code></td><td>Xtra Savings loyalty-card price, when there is one</td></tr><tr><td><code>memberProgram</code></td><td>The loyalty programme of memberPrice</td></tr><tr><td><code>promoStartDate</code></td><td>First day of the deal</td></tr><tr><td><code>promoEndDate</code></td><td>Last day of the deal</td></tr><tr><td><code>isAvailable</code></td><td>Availability</td></tr><tr><td><code>availabilityStatus</code></td><td>Availability in words</td></tr><tr><td><code>barcode</code></td><td>EAN barcode</td></tr><tr><td><code>scrapedAt</code></td><td>When the price was read</td></tr></table>
+<p>Every answer also has <code>results</code>, <code>count</code> and <code>problems</code> (why a search returned nothing, in plain words). A field the store does not provide comes back as <code>null</code> or is left out, so read fields with a default.</p>
+<h2>Quick start</h2>
+<p>Subscribe to the free Basic plan on the listing's Pricing tab, copy your <code>x-rapidapi-key</code>, then:</p>
+<pre><code>curl --get "https://south-africa-grocery-prices-api-checkers-shoprite.p.rapidapi.com/grocery-za/search" \
+  --data-urlencode "store=shoprite" \
+  --data-urlencode "query=milk" \
+  --data-urlencode "limit=5" \
+  -H "x-rapidapi-key: YOUR_KEY" \
+  -H "x-rapidapi-host: south-africa-grocery-prices-api-checkers-shoprite.p.rapidapi.com"</code></pre>
+<pre><code>import requests
+
+r = requests.get(
+    "https://south-africa-grocery-prices-api-checkers-shoprite.p.rapidapi.com/grocery-za/search",
+    params={"store": "shoprite", "query": "milk", "limit": 5},
+    headers={"x-rapidapi-key": "YOUR_KEY", "x-rapidapi-host": "south-africa-grocery-prices-api-checkers-shoprite.p.rapidapi.com"},
+    timeout=90,
+)
+for p in r.json()["results"]:
+    print(p["name"], p["price"], p.get("memberPrice"))</code></pre>
+<h2>Questions</h2>
+<dl><dt>Does the Shoprite South Africa API return barcodes?</dt><dd>Yes, where the store gives one.</dd><dt>Are Shoprite South Africa prices the same in every store?</dt><dd>No store can be chosen yet: each product comes with the online price the chain's website shows for its default store.</dd><dt>Does it show Shoprite South Africa offers?</dt><dd>Yes: isOnSpecial, the deal in the shop's words, its first and last day, and the Xtra Savings card price in memberPrice. The shelf price stays in price. onlySpecials=true returns only products with a deal right now.</dd><dt>How fast is an answer?</dt><dd>The first call can take about 8 seconds, then 2 to 5 seconds is usual. Set a timeout of 60 seconds or more.</dd></dl>
+<h2>Good for</h2>
+<ul><li>Price comparison apps (compare with <a href="checkers-price-api.html">Checkers</a>)</li><li>Basket and cost-of-living trackers</li><li>Offer alerts</li><li>AI shopping assistants and meal planners</li></ul>
+<h2>Plans for the South African API</h2>
+<table><tr><th>Plan</th><th>Price per month</th><th>Calls per month</th></tr><tr><td>Basic</td><td>free</td><td>50</td></tr><tr><td>Pro</td><td>US$8.99</td><td>5,000</td></tr><tr><td>Ultra</td><td>US$14.99</td><td>7,500</td></tr><tr><td>Mega</td><td>US$24.99</td><td>12,000</td></tr></table>
+<p>One request is one call, whether it returns 1 product or 25. Plans as listed on 13 December 2026.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/south-africa-grocery-prices-api-checkers-shoprite">Get your free key</a></p>
+<footer>Independent API, not affiliated with or endorsed by any supermarket or brand named on this site. The Pricing tab of each listing always shows the current plans.</footer>
+</body>
+</html>
