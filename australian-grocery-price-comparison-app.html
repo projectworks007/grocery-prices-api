@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a Coles vs Woolworths vs ALDI price comparison app (API)</title>
+<meta name="description" content="Building an Australian grocery price comparison app? Get Coles, Woolworths, ALDI and IGA prices, specials and unit prices as JSON from one API. Free plan.">
+<link rel="canonical" href="https://projectworks007.github.io/grocery-prices-api/australian-grocery-price-comparison-app.html">
+<style>body{font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:860px;margin:0 auto;padding:24px 18px;color:#1d2330}a{color:#0b5bd3}h1{font-size:1.9em;line-height:1.2;margin:.2em 0 .4em}h2{margin-top:1.8em}pre{background:#f3f5f8;border:1px solid #dde2ea;border-radius:6px;padding:12px;overflow-x:auto;font-size:.88em}code{font-family:ui-monospace,Consolas,monospace}table{border-collapse:collapse;width:100%;margin:.6em 0}th,td{border:1px solid #dde2ea;padding:6px 9px;text-align:left;vertical-align:top}th{background:#f3f5f8}.cta{display:inline-block;background:#0b5bd3;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:600;margin:6px 0}.lead{font-size:1.1em}nav{font-size:.92em;margin-bottom:12px}footer{margin-top:3em;font-size:.85em;color:#5a6475;border-top:1px solid #dde2ea;padding-top:12px}dt{font-weight:600;margin-top:.8em}dd{margin-left:0}</style>
+</head>
+<body>
+<nav><a href="./">Supermarket Prices API</a> · <a href="./#stores">All stores</a></nav>
+<h1>Build an Australian grocery price comparison app without maintaining scrapers</h1>
+<p class="lead">Coles vs Woolworths vs ALDI apps, basket trackers and specials alerts all need the same thing: shelf prices from every chain, in one shape, every day. The <a href="https://rapidapi.com/highbrowfame/api/australian-supermarket-prices-api-coles-woolworths-aldi">Australian Supermarket Prices API</a> gives you Coles, Woolworths, ALDI and IGA prices, specials and unit prices as JSON with one key, so your time goes into the app, not into keeping four scrapers alive.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/australian-supermarket-prices-api-coles-woolworths-aldi">Start free: 50 calls a month</a></p>
+
+<h2>Why build it now</h2>
+<p><strong>Store websites change and go down, and your app should not go down with them.</strong> Woolworths' online shop has been closed since 8 December 2026. This API still answers for Woolworths with this week's catalogue prices and the last known prices, each product marked with where its price comes from, and live prices come back as soon as the shop reopens.</p>
+<p><strong>Price comparison is on the policy agenda.</strong> In its consultation on supermarket price transparency (open for submissions until 17 February 2026), the Australian Government proposed that large supermarkets publish their prices online and make sure third parties such as comparison websites and apps can collect them (<a href="https://ministers.treasury.gov.au/ministers/andrew-leigh-2025/media-releases/putting-consumers-first-consultation-price-and-loyalty">Treasury media release</a>). In the minister's words, "Supermarket prices shouldn't be a guessing game." You do not have to wait for any new rule: the data is one call away today.</p>
+
+<h2>What you get from each chain</h2>
+<table>
+<tr><th>Chain</th><th><code>store</code></th><th>Prices</th><th>Good to know</th></tr>
+<tr><td>Coles</td><td><code>coles</code></td><td>Read when you call</td><td>Also aisle, multi-buy details, special type and purchase limits. If Coles' website does not answer, you usually still get Coles prices from Coles' weekly catalogue or its Google Shopping listings, marked in <code>source</code></td></tr>
+<tr><td>Woolworths</td><td><code>woolworths</code></td><td>Read when you call while its online shop is open; while it is closed, catalogue and last known prices</td><td>Also barcode, half-price flag, health star rating and in-store price for prices read from the online shop. While the shop is closed (since 8 December 2026), you get this week's catalogue prices and the last known price of the rest of the range (about 24,600 products, for up to 45 days after the closure), each marked in <code>source</code>, with <code>priceAsOf</code> for a last known price</td></tr>
+<tr><td>ALDI</td><td><code>aldi</code></td><td>Full catalogue, refreshed weekly</td><td>Also Special Buys with their dates. The answer's <code>notes</code> say when the prices were read</td></tr>
+<tr><td>IGA</td><td><code>iga</code></td><td>Read when you call, per store</td><td>Prices and specials are set per store: pass <code>postcode</code> or <code>storeId</code>. Specials come with start and end dates. No barcode</td></tr>
+</table>
+<p>Every product has name, price, was-price, special flag and offer text (for example "Half Price" or "Pick any 2 for $8"), unit price, pack size, image, link and the time the price was read, wherever the store shows them. Catalogue and last known products can lack some fields, such as image, brand or barcode. Store pages with a real answer: <a href="coles-price-api.html">Coles</a>, <a href="woolworths-price-api.html">Woolworths</a>, <a href="aldi-australia-price-api.html">ALDI</a>, <a href="iga-price-api.html">IGA</a>.</p>
+
+<h2>Comparing the same product across chains</h2>
+<ul>
+<li><strong>Compare unit prices, not shelf prices.</strong> Pack sizes differ, and the stores quote unit prices per 100 g, per kg, per litre or per item. Turn them all into one price per kg or per litre, as the code below does.</li>
+<li><strong>Search with brand and pack size</strong> ("vegemite 380g"), and generic names at ALDI, which sells mostly its own brands ("butter 250g").</li>
+<li><strong>Show the old price only when it is higher.</strong> When a product is not on special, <code>wasPrice</code> is usually the same as <code>price</code> or empty.</li>
+<li><strong>Keep the date next to the price.</strong> <code>scrapedAt</code> (and <code>priceAsOf</code> for a last known price) tells your users how fresh each price is.</li>
+<li><strong>Read every field with a default.</strong> A field the store does not provide comes back as <code>null</code> or is left out, and <code>problems</code> says in plain words why a search returned nothing.</li>
+</ul>
+
+<h2>A minimal backend in Node.js</h2>
+<p>One search is one call. The code asks each chain for the same item, keeps the cheapest matching product per litre (or per kg), notes why a chain had no match, and caches every answer for six hours. In a long-running server, that cache means one call serves all your users who look at the same item.</p>
+<pre><code>// Node.js 18+ (fetch is built in, nothing to install)
+const HOST = &quot;australian-supermarket-prices-api-coles-woolworths-aldi.p.rapidapi.com&quot;;
+const KEY = process.env.RAPIDAPI_KEY;
+if (!KEY) throw new Error(&quot;Set RAPIDAPI_KEY to your key first&quot;);
+const STORES = [&quot;coles&quot;, &quot;woolworths&quot;, &quot;aldi&quot;, &quot;iga&quot;];
+const SIX_HOURS = 6 * 60 * 60 * 1000;
+const cache = new Map(); // in a long-running server, one call serves every user who looks at the same item
+
+async function search(store, query, extra = {}) {
+  const key = `${store}|${query}|${JSON.stringify(extra)}`;
+  const hit = cache.get(key);
+  if (hit &amp;&amp; Date.now() - hit.at &lt; SIX_HOURS) return hit.answer;
+  const url = new URL(`https://${HOST}/grocery-au/search`);
+  for (const [p, v] of Object.entries({ store, query, limit: 10, ...extra })) url.searchParams.set(p, v);
+  const r = await fetch(url, {
+    headers: { &quot;x-rapidapi-key&quot;: KEY, &quot;x-rapidapi-host&quot;: HOST },
+    signal: AbortSignal.timeout(90_000),
+  });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const answer = await r.json();
+  cache.set(key, { at: Date.now(), answer });
+  return answer;
+}
+
+// unitPrice + unitMeasure (&quot;100g&quot;, &quot;1L&quot;, &quot;1kg&quot;, &quot;100ml&quot;) -&gt; { value, unit: &quot;kg&quot; | &quot;L&quot; }
+function perKgOrLitre(p) {
+  const m = /^\s*([\d.]*)\s*(kg|g|ml|l)\b/i.exec(p.unitMeasure ?? &quot;&quot;);
+  if (!m || p.unitPrice == null) return null; // priced per item (&quot;1ea&quot;), or no unit price given
+  const qty = Number(m[1] || 1);
+  const u = m[2].toLowerCase();
+  const small = u === &quot;g&quot; || u === &quot;ml&quot;;
+  return { value: (p.unitPrice / qty) * (small ? 1000 : 1), unit: u === &quot;g&quot; || u === &quot;kg&quot; ? &quot;kg&quot; : &quot;L&quot; };
+}
+
+async function compare(query, mustContain, unit) {
+  const rows = [];
+  for (const store of STORES) {
+    const extra = store === &quot;iga&quot; ? { postcode: &quot;2000&quot; } : {}; // IGA prices are set per store
+    let answer;
+    try {
+      answer = await search(store, query, extra);
+    } catch (e) {
+      rows.push({ store, note: e.message });
+      continue;
+    }
+    const { results = [], problems = [] } = answer;
+    const best = results
+      .filter((p) =&gt; (p.name ?? &quot;&quot;).toLowerCase().includes(mustContain))
+      .map((p) =&gt; ({ ...p, per: perKgOrLitre(p) }))
+      .filter((p) =&gt; p.per &amp;&amp; p.per.unit === unit) // compare like with like; products without a unit price are skipped
+      .sort((a, b) =&gt; a.per.value - b.per.value)[0];
+    if (!best) {
+      rows.push({ store, note: problems[0]?.error ?? &quot;no comparable product&quot; });
+      continue;
+    }
+    rows.push({
+      store,
+      name: best.name,
+      price: best.price,
+      was: best.wasPrice &gt; best.price ? best.wasPrice : null, // show the old price only when it is higher
+      [`per ${unit}`]: Number(best.per.value.toFixed(2)),
+      source: best.source ?? &quot;website&quot;, // catalogue or last known price when the shop's own site is down
+      asOf: best.priceAsOf ?? best.scrapedAt,
+    });
+  }
+  return rows.sort((a, b) =&gt; (a[`per ${unit}`] ?? Infinity) - (b[`per ${unit}`] ?? Infinity));
+}
+
+compare(&quot;full cream milk 2l&quot;, &quot;milk&quot;, &quot;L&quot;).then(console.table).catch(console.error);</code></pre>
+<p>Save it as <code>compare.js</code> and run <code>RAPIDAPI_KEY=your_key node compare.js</code> (Windows PowerShell: <code>$env:RAPIDAPI_KEY = "your_key"; node compare.js</code>). One run makes 4 calls. Prefer Python? See <a href="coles-woolworths-aldi-price-comparison-python.html">Compare Coles, Woolworths and ALDI prices in Python</a>, with real output.</p>
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/australian-supermarket-prices-api-coles-woolworths-aldi">Copy the code, add your free key, run it</a></p>
+
+<h2>How many calls does your app need?</h2>
+<p>Calls per month = items you track × chains × refreshes per day × 30. With a shared cache like the one above, the number of users does not change it.</p>
+<table><tr><th>Plan</th><th>Price per month</th><th>Calls per month</th></tr><tr><td>Basic</td><td>free</td><td>50</td></tr><tr><td>Pro</td><td>US$9.99</td><td>1,000</td></tr><tr><td>Ultra</td><td>US$29.99</td><td>20,000</td></tr><tr><td>Mega</td><td>US$99.99</td><td>51,000</td></tr></table>
+<p>One request is one call, whether it returns 1 product or 50. Plans as listed on 7 December 2026.</p>
+<p><strong>Pro</strong> fits a daily tracker of 15 products at Coles and Woolworths (about 900 calls a month: 15 × 2 × 30). <strong>Ultra</strong> covers about 300 products at both chains every day, <strong>Mega</strong> about 800. Start on the free Basic plan, then move up from the Pricing tab when your app grows.</p>
+
+<h2>Other ways to get the same data</h2>
+<ul>
+<li>On API.market: the <a href="https://api.market/store/highbrow_fame/australian-supermarket-prices">Australian Supermarket Prices API on API.market</a>, with a free trial plan of 100 calls, then monthly plans from US$9.99.</li>
+<li>No subscription: the <a href="https://apify.com/highbrow_fame/au-supermarket-prices">Australian Supermarket Prices Actor on Apify Store</a> searches every chain in one run and charges US$0.70 per 1,000 products plus US$0.001 per run.</li>
+<li>More than one country with one key: the <a href="https://rapidapi.com/highbrowfame/api/grocery-prices-api-tesco-coles-woolworths-asda-more">Grocery Prices API</a> adds the UK, New Zealand and the US.</li>
+</ul>
+
+<p><a class="cta" href="https://rapidapi.com/highbrowfame/api/australian-supermarket-prices-api-coles-woolworths-aldi">Get your free key and make your first call today</a></p>
+<footer>Independent API, not affiliated with or endorsed by any supermarket or brand named on this site. The Pricing tab of each listing always shows the current plans.</footer>
+</body>
+</html>
