@@ -36,6 +36,7 @@
 
 ## Guides
 
+- [Build an Australian grocery price comparison app without maintaining scrapers](https://projectworks007.github.io/grocery-prices-api/australian-grocery-price-comparison-app.html)
 - [Compare Coles, Woolworths and ALDI prices in Python](https://projectworks007.github.io/grocery-prices-api/coles-woolworths-aldi-price-comparison-python.html)
 - [Find Coles and Woolworths half-price specials in Python](https://projectworks007.github.io/grocery-prices-api/coles-woolworths-half-price-specials-python.html)
 - [Find offers on your shopping list at Tesco, Sainsbury's, Asda and ALDI](https://projectworks007.github.io/grocery-prices-api/uk-supermarket-offers-shopping-list-python.html)
